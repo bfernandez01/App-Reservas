@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin | Reservas</title>
+  <style>
+    :root {
+      --bg: #0b1221;
+      --card: #0f172a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent-2: #7c3aed;
+      --danger: #f87171;
+      --success: #34d399;
+      --border: rgba(148,163,184,0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.06), transparent 25%),
+                  radial-gradient(circle at 80% 0%, rgba(124,58,237,0.08), transparent 25%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .title {
+      font-size: 26px;
+      margin: 0;
+      letter-spacing: 0.4px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(34,211,238,0.1);
+      border: 1px solid rgba(34,211,238,0.3);
+      color: #bfeafe;
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 20px 40px -24px rgba(0,0,0,0.4);
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .muted { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+    .metrics {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(148,163,184,0.1);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text);
+      min-width: 90px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .badge.accent { background: rgba(34,211,238,0.1); border-color: rgba(34,211,238,0.4); color: #bfeafe; }
+    .badge.success { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.4); color: #c9f8df; }
+    .badge.danger { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.4); color: #fecdd3; }
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+    .table th, .table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      text-align: left;
+    }
+    .table th { color: var(--muted); font-weight: 600; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+    .chip.blue { color: #bfdbfe; border-color: rgba(59,130,246,0.4); background: rgba(59,130,246,0.1); }
+    .chip.green { color: #bbf7d0; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.1); }
+    .chip.yellow { color: #fde68a; border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.08); }
+    .chip.red { color: #fecdd3; border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.1); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="pill">Panel Administración</p>
+      <h1 class="title">Overview operativo</h1>
+      <p class="muted">Gestión de usuarios, mesas, reservas, pedidos y facturación en un vistazo.</p>
+    </div>
+    <div class="pill">Live</div>
+  </header>
+
+  <section class="grid">
+    <div class="card">
+      <h3>Usuarios</h3>
+      <p class="muted">Por rol</p>
+      <div class="metrics">
+        <% Object.entries(metrics.users || {}).forEach(([role, total]) => { %>
+          <div class="badge accent"><span><%= role %></span><strong><%= total %></strong></div>
+        <% }) %>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Mesas</h3>
+      <p class="muted">Estado</p>
+      <div class="metrics">
+        <div class="badge success"><span>Libres</span><strong><%= metrics.mesas?.LIBRE || 0 %></strong></div>
+        <div class="badge accent"><span>Reservadas</span><strong><%= metrics.mesas?.RESERVADA || 0 %></strong></div>
+        <div class="badge danger"><span>Ocupadas</span><strong><%= metrics.mesas?.OCUPADA || 0 %></strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Reservas</h3>
+      <p class="muted">Estado</p>
+      <div class="metrics">
+        <div class="badge"><span>Pendientes</span><strong><%= metrics.reservas?.PENDIENTE || 0 %></strong></div>
+        <div class="badge success"><span>Confirmadas</span><strong><%= metrics.reservas?.CONFIRMADA || 0 %></strong></div>
+        <div class="badge danger"><span>Canceladas</span><strong><%= metrics.reservas?.CANCELADA || 0 %></strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Pedidos y Facturas</h3>
+      <p class="muted">Progreso de comanda y pagos</p>
+      <div class="metrics">
+        <div class="badge"><span>En prep.</span><strong><%= metrics.pedidos?.EN_PREPARACION || 0 %></strong></div>
+        <div class="badge accent"><span>Listas</span><strong><%= metrics.pedidos?.LISTA || 0 %></strong></div>
+        <div class="badge success"><span>Entregadas</span><strong><%= metrics.pedidos?.ENTREGADA || 0 %></strong></div>
+        <div class="badge danger"><span>Facturas pend.</span><strong><%= metrics.facturas?.PENDIENTE || 0 %></strong></div>
+        <div class="badge success"><span>Pagadas</span><strong><%= metrics.facturas?.PAGADA || 0 %></strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h3>Usuarios recientes</h3>
+      <p class="muted">Últimos 5</p>
+      <table class="table">
+        <thead>
+          <tr><th>Nombre</th><th>Email</th><th>Rol</th></tr>
+        </thead>
+        <tbody>
+          <% latest.users.forEach((u) => { %>
+            <tr>
+              <td><%= u.name %></td>
+              <td><%= u.email %></td>
+              <td><span class="chip blue"><%= u.role %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Reservas recientes</h3>
+      <p class="muted">Últimas 5</p>
+      <table class="table">
+        <thead>
+          <tr><th>Cliente</th><th>Mesa</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          <% latest.reservas.forEach((r) => { %>
+            <tr>
+              <td><%= r.cliente?.name || 'N/A' %></td>
+              <td><%= r.mesa?.nombre || 'N/A' %></td>
+              <td><span class="chip <%= r.estado === 'CONFIRMADA' ? 'green' : r.estado === 'CANCELADA' ? 'red' : 'yellow' %>"><%= r.estado %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Pedidos recientes</h3>
+      <p class="muted">Últimos 5</p>
+      <table class="table">
+        <thead>
+          <tr><th>Mesa</th><th>Mesero</th><th>Estado</th></tr>
+        </thead>
+        <tbody>
+          <% latest.pedidos.forEach((p) => { %>
+            <tr>
+              <td><%= p.mesa?.nombre || 'N/A' %></td>
+              <td><%= p.mesero?.name || 'N/A' %></td>
+              <td><span class="chip <%= p.estadoComanda === 'ENTREGADA' ? 'green' : p.estadoComanda === 'LISTA' ? 'blue' : 'yellow' %>"><%= p.estadoComanda %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Facturas recientes</h3>
+      <p class="muted">Últimas 5</p>
+      <table class="table">
+        <thead>
+          <tr><th>Mesa</th><th>Cliente</th><th>Pago</th></tr>
+        </thead>
+        <tbody>
+          <% latest.facturas.forEach((f) => { %>
+            <tr>
+              <td><%= f.mesa?.nombre || 'N/A' %></td>
+              <td><%= f.cliente?.name || 'N/A' %></td>
+              <td><span class="chip <%= f.estadoPago === 'PAGADA' ? 'green' : 'red' %>"><%= f.estadoPago %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,19 @@
+const mongoose = require('mongoose');
+
+const reservaSchema = new mongoose.Schema(
+  {
+    cliente: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    mesa: { type: mongoose.Schema.Types.ObjectId, ref: 'Mesa', required: true },
+    fechaHoraReserva: { type: Date, required: true },
+    duracionMinutos: { type: Number, required: true, min: 1 },
+    estado: {
+      type: String,
+      enum: ['PENDIENTE', 'CONFIRMADA', 'CANCELADA'],
+      default: 'PENDIENTE',
+    },
+    correoConfirmacionEnviado: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('Reserva', reservaSchema);

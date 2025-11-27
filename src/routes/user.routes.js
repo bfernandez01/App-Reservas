@@ -8,6 +8,7 @@ const {
   deleteUser,
   getUserPermissions,
 } = require('../controllers/user.controller');
+const { verifyFirebaseToken } = require('../middlewares/firebaseAuth');
 
 const router = Router();
 
@@ -21,7 +22,7 @@ router.get('/:id', getUserById);
 router.get('/:id/permissions', getUserPermissions);
 
 // Crear usuario
-router.post('/', createUser);
+router.post('/', verifyFirebaseToken, createUser);
 
 // Actualizar usuario
 router.put('/:id', updateUser);

@@ -62,9 +62,18 @@ const getUserById = async (req, res) => {
 const createUser = async (req, res) => {
   try {
     const { name, email, role } = req.body;
+    const firebaseUid = req.firebaseUser?.uid;
+
+    console.log('[users:create] incoming', {
+      name,
+      email,
+      role,
+      firebaseUid: firebaseUid || null,
+    });
 
     // Validacion basica
     if (!name || !email) {
+      console.warn('[users:create] missing fields', { name: !!name, email: !!email });
       return res.status(400).json({
         message: 'Name and email are required',
       });
@@ -76,6 +85,7 @@ const createUser = async (req, res) => {
 
     const existing = await User.findOne({ email });
     if (existing) {
+      console.warn('[users:create] email already in use', { email });
       return res.status(400).json({
         message: 'Email already in use',
       });
@@ -87,9 +97,10 @@ const createUser = async (req, res) => {
       role: role || 'USER',
     });
 
+    console.log('[users:create] created', { id: user._id.toString(), role: user.role, email: user.email });
     res.status(201).json(user);
   } catch (error) {
-    console.error('Error creating user', error);
+    console.error('[users:create] error', error);
     res.status(500).json({ message: 'Error creating user' });
   }
 };

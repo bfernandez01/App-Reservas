@@ -4,7 +4,13 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "nodemon src/app.js"
+    "dev": "nodemon src/app.js",
+    "seed:users": "node src/seeds/seedUsers.js",
+    "seed:mesas": "node src/seeds/seedMesas.js",
+    "seed:reservas": "node src/seeds/seedReservas.js",
+    "seed:pedidos": "node src/seeds/seedPedidos.js",
+    "seed:facturas": "node src/seeds/seedFacturas.js",
+    "seed:all": "node src/seeds/seedAll.js"
   },
   "keywords": [],
   "author": "",
@@ -14,6 +20,11 @@
     "dotenv": "^17.2.3",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
+    "firebase-admin": "^12.7.0",
+    "express-session": "^1.18.1",
     "mongoose": "^9.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11"
   }
 }

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Usuario</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --error: #f87171;
+      --success: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(56,189,248,0.08), transparent 25%),
+                  radial-gradient(circle at 80% 0%, rgba(52,211,153,0.07), transparent 25%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: min(480px, 100%);
+      background: var(--card);
+      border: 1px solid rgba(148,163,184,0.15);
+      border-radius: 16px;
+      padding: 24px 24px 16px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.35);
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      letter-spacing: 0.3px;
+    }
+    p.sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.2px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(15,23,42,0.7);
+      color: var(--text);
+      font-size: 14px;
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(56,189,248,0.4);
+      border-color: rgba(56,189,248,0.7);
+    }
+    button {
+      margin-top: 8px;
+      background: linear-gradient(135deg, #22d3ee, #0ea5e9);
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+      box-shadow: 0 10px 30px -12px #22d3ee;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    .row { display: grid; gap: 12px; margin-bottom: 14px; }
+    .alert {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .alert.error { background: rgba(248,113,113,0.12); color: #fecdd3; border: 1px solid rgba(248,113,113,0.25); }
+    .alert.success { background: rgba(52,211,153,0.12); color: #bbf7d0; border: 1px solid rgba(52,211,153,0.25); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Registro de Usuario</h1>
+    <p class="sub">Crea usuarios con rol y estado activo por defecto.</p>
+    <form id="registerForm">
+      <div class="row">
+        <div>
+          <label for="name">Nombre</label>
+          <input type="text" id="name" name="name" placeholder="Nombre completo" required />
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="email@dominio.com" required />
+        </div>
+        <div>
+          <label for="role">Rol</label>
+          <select id="role" name="role">
+            <% roles.forEach((r) => { %>
+              <option value="<%= r %>"><%= r %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label for="password">Contraseña</label>
+          <input type="password" id="password" name="password" placeholder="********" required />
+        </div>
+        <div>
+          <label for="confirm">Confirmar contraseña</label>
+          <input type="password" id="confirm" name="confirm" placeholder="********" required />
+        </div>
+      </div>
+      <button type="submit">Crear usuario</button>
+      <div id="alert" class="alert" style="display:none;"></div>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    const alertBox = document.getElementById('alert');
+    console.log('[register] page loaded');
+
+    const showAlert = (msg, type = 'error') => {
+      alertBox.textContent = msg;
+      alertBox.className = 'alert ' + type;
+      alertBox.style.display = 'block';
+    };
+
+    // Firebase client init
+    const firebaseConfig = {
+      apiKey: "<%= firebaseConfig.apiKey %>",
+      authDomain: "<%= firebaseConfig.authDomain %>",
+      projectId: "<%= firebaseConfig.projectId %>",
+    };
+    if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
+      console.warn('Faltan variables de entorno de Firebase (apiKey, authDomain, projectId)');
+    }
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth-compat.js"></script>
+  <script>
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.style.display = 'none';
+
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+
+      if (payload.password !== payload.confirm) {
+        console.warn('[register] passwords do not match');
+        showAlert('Las contraseñas no coinciden');
+        return;
+      }
+
+      try {
+        // 1) Crear usuario en Firebase Auth
+        console.log('[register] creating firebase auth user', { email: payload.email, role: payload.role });
+        const cred = await auth.createUserWithEmailAndPassword(payload.email, payload.password);
+        const idToken = await cred.user.getIdToken();
+        console.log('[register] firebase user created', { uid: cred.user.uid });
+
+        // 2) Llamar a tu API para crear el perfil (sin guardar password)
+        const res = await fetch('/users', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            name: payload.name,
+            email: payload.email,
+            role: payload.role,
+          }),
+        });
+
+        if (!res.ok) {
+          const error = await res.json().catch(() => ({}));
+          throw new Error(error.message || 'No se pudo crear el perfil');
+        }
+
+        const data = await res.json();
+        console.log('[register] profile created', data);
+        showAlert(`Usuario creado: ${data.name} (${data.role}). Redirigiendo a login...`, 'success');
+        form.reset();
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 800);
+      } catch (err) {
+        console.error('[register] error', err);
+        showAlert(err.message || 'Error en registro', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

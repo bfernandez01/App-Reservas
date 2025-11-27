@@ -1,15 +1,27 @@
 const mongoose = require('mongoose');
 
-const connectDb = async () => {
-  try {
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log('✅ MongoDB connected');
-  } catch (error) {
-    console.error('❌ Error connecting MongoDB', error);
-    process.exit(1);
+// Conexion a MongoDB (Firestore en modo Mongo)
+const connectDB = async () => {
+  const uri = process.env.MONGODB_URI;
+
+  if (!uri) {
+    throw new Error('Missing MONGODB_URI env var');
   }
+
+  // Evita reconectar si ya esta lista
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  mongoose.set('strictQuery', false);
+
+  await mongoose.connect(uri, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 15000,
+  });
+
+  console.log('MongoDB connected');
+  return mongoose.connection;
 };
 
-module.exports = { connectDb };
-
-
+module.exports = { connectDB, mongoose };
