@@ -1,11 +1,11 @@
-// Comentarios en español, código en inglés 🙂
+// Comentarios en espanol, codigo en ingles
 const User = require('../models/user.model');
 
 // Mapa de roles y sus permisos (puede usarse en middlewares/vistas)
 const ROLE_PERMISSIONS = {
   ADMIN: {
     canModifyContent: true,
-    modules: ['Administración', 'Reportes'],
+    modules: ['Administracion', 'Reportes'],
   },
   RECEPCION: {
     canModifyContent: false,
@@ -13,11 +13,11 @@ const ROLE_PERMISSIONS = {
   },
   MESERO: {
     canModifyContent: false,
-    modules: ['Pedidos', 'Mesas (Ocupación)'],
+    modules: ['Pedidos', 'Mesas (Ocupacion)'],
   },
   CAJERO: {
     canModifyContent: false,
-    modules: ['Facturación', 'Pagos'],
+    modules: ['Facturacion', 'Pagos'],
   },
   USER: {
     canModifyContent: false,
@@ -63,7 +63,7 @@ const createUser = async (req, res) => {
   try {
     const { name, email, role } = req.body;
 
-    // Validación básica
+    // Validacion basica
     if (!name || !email) {
       return res.status(400).json({
         message: 'Name and email are required',
@@ -126,7 +126,7 @@ const updateUser = async (req, res) => {
 };
 
 // DELETE /users/:id
-// Eliminar un usuario (borrado físico)
+// Eliminar un usuario (borrado fisico)
 const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;

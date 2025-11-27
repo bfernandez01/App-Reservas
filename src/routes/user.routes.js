@@ -1,4 +1,4 @@
-// Comentarios en español, código en inglés 🙂
+// Comentarios en espanol, codigo en ingles
 const { Router } = require('express');
 const {
   getUsers,
