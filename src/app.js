@@ -9,6 +9,7 @@ const pedidoRoutes = require('./routes/pedido.routes');
 const facturaRoutes = require('./routes/factura.routes');
 const adminRoutes = require('./routes/admin.routes');
 const authRoutes = require('./routes/auth.routes');
+const recepcionRoutes = require('./routes/recepcion.routes');
 const { allowedRoles } = require('./controllers/user.controller');
 const session = require('express-session');
 
@@ -55,6 +56,11 @@ app.get('/login', (_req, res) => {
   res.render('login', { firebaseConfig: firebaseClientConfig });
 });
 
+// Pantalla de recepción
+app.get('/recepcion', (_req, res) => {
+  res.render('recepcion', { firebaseConfig: firebaseClientConfig });
+});
+
 app.use('/auth', authRoutes);
 // API de usuarios
 app.use('/users', userRoutes);
@@ -63,6 +69,7 @@ app.use('/reservas', reservaRoutes);
 app.use('/pedidos', pedidoRoutes);
 app.use('/facturas', facturaRoutes);
 app.use('/admin', adminRoutes);
+app.use('/recepcion', recepcionRoutes);
 
 // Arrancar servidor y DB
 connectDB()

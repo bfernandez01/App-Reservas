@@ -170,8 +170,16 @@
         // Redirige según rol
         if (sessData.role === 'ADMIN') {
           window.location.href = '/admin';
+        } else if (sessData.role === 'RECEPCION') {
+          window.location.href = '/recepcion';
+        } else if (sessData.role === 'MESERO') {
+          showAlert('Bienvenido Mesero. Panel en construcción.', 'success');
+          // TODO: window.location.href = '/mesero';
+        } else if (sessData.role === 'CAJERO') {
+          showAlert('Bienvenido Cajero. Panel en construcción.', 'success');
+          // TODO: window.location.href = '/cajero';
         } else {
-          showAlert('Sesión creada. Rol no-admin, permanece en login.', 'success');
+          showAlert(`Sesión creada. Rol: ${sessData.role}`, 'success');
         }
       } catch (err) {
         console.error('[login] error', err);
