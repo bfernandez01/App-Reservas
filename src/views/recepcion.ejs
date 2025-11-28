@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Recepción</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: 250px;
+      background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+      color: white;
+      padding-top: 20px;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+      z-index: 1000;
+    }
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 20px;
+    }
+    .sidebar-header h4 {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+    .sidebar-header small {
+      opacity: 0.8;
+    }
+    .nav-pills .nav-link {
+      color: rgba(255,255,255,0.8);
+      border-radius: 8px;
+      margin: 5px 15px;
+      padding: 12px 20px;
+      transition: all 0.3s;
+    }
+    .nav-pills .nav-link:hover {
+      background-color: rgba(255,255,255,0.1);
+      color: white;
+    }
+    .nav-pills .nav-link.active {
+      background-color: #3498db;
+      color: white;
+    }
+    .nav-pills .nav-link i {
+      margin-right: 10px;
+      width: 20px;
+    }
+    .main-content {
+      margin-left: 250px;
+      padding: 30px;
+      min-height: 100vh;
+    }
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 25px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .card-header {
+      background-color: white;
+      border-bottom: 2px solid #f0f0f0;
+      padding: 20px;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+    .stat-card {
+      text-align: center;
+      padding: 25px;
+      border-radius: 12px;
+      color: white;
+      height: 100%;
+    }
+    .stat-card i {
+      font-size: 2.5rem;
+      margin-bottom: 15px;
+      opacity: 0.9;
+    }
+    .stat-card h3 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .stat-card p {
+      font-size: 1rem;
+      opacity: 0.9;
+      margin: 0;
+    }
+    .bg-primary-gradient { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .bg-success-gradient { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+    .bg-warning-gradient { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+    .bg-danger-gradient { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+    .bg-info-gradient { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+    .bg-secondary-gradient { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); }
+    
+    .table {
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .table thead {
+      background-color: #f8f9fa;
+    }
+    .table th {
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid #dee2e6;
+    }
+    .badge {
+      padding: 6px 12px;
+      font-weight: 500;
+      font-size: 0.85rem;
+    }
+    .btn {
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.85rem;
+    }
+    .modal-content {
+      border-radius: 12px;
+      border: none;
+    }
+    .modal-header {
+      background-color: #f8f9fa;
+      border-bottom: 2px solid #e9ecef;
+      border-radius: 12px 12px 0 0;
+    }
+    .form-control, .form-select {
+      border-radius: 8px;
+      border: 1px solid #dee2e6;
+      padding: 10px 15px;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: #3498db;
+      box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+    }
+    .page-header {
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #e9ecef;
+    }
+    .page-header h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #2c3e50;
+      margin: 0;
+    }
+    .page-header p {
+      color: #6c757d;
+      margin: 5px 0 0 0;
+    }
+    .mesa-card {
+      border: 2px solid #dee2e6;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      height: 100%;
+    }
+    .mesa-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .mesa-card.disponible {
+      border-color: #28a745;
+      background-color: #f0fff4;
+    }
+    .mesa-card.ocupada {
+      border-color: #dc3545;
+      background-color: #fff5f5;
+    }
+    .mesa-card.reservada {
+      border-color: #ffc107;
+      background-color: #fffbf0;
+    }
+    .mesa-card.mantenimiento {
+      border-color: #6c757d;
+      background-color: #f8f9fa;
+    }
+    .mesa-card h4 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .mesa-card .mesa-info {
+      font-size: 0.9rem;
+      color: #6c757d;
+    }
+    .logout-btn {
+      position: absolute;
+      bottom: 20px;
+      left: 15px;
+      right: 15px;
+    }
+    .filter-section {
+      background-color: #f8f9fa;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+    }
+    .waitlist-item {
+      border-left: 4px solid #3498db;
+      padding: 15px;
+      margin-bottom: 15px;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .waitlist-item.priority {
+      border-left-color: #e74c3c;
+    }
+    .time-badge {
+      font-size: 0.9rem;
+      padding: 4px 8px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h4><i class="bi bi-shop"></i> Recepción</h4>
+      <small id="userEmail">Cargando...</small>
+    </div>
+    <ul class="nav nav-pills flex-column" id="mainTabs" role="tablist">
+      <li class="nav-item">
+        <a class="nav-link active" id="dashboard-tab" data-bs-toggle="pill" href="#dashboard" role="tab">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="mesas-tab" data-bs-toggle="pill" href="#mesas" role="tab">
+          <i class="bi bi-table"></i> Mesas
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="reservas-tab" data-bs-toggle="pill" href="#reservas" role="tab">
+          <i class="bi bi-calendar-check"></i> Reservas
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="waitlist-tab" data-bs-toggle="pill" href="#waitlist" role="tab">
+          <i class="bi bi-clock-history"></i> Lista de Espera
+        </a>
+      </li>
+    </ul>
+    <button class="btn btn-outline-light logout-btn" onclick="logout()">
+      <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+    </button>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div class="tab-content" id="mainTabContent">
+      
+      <!-- Dashboard Tab -->
+      <div class="tab-pane fade show active" id="dashboard" role="tabpanel">
+        <div class="page-header">
+          <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
+          <p>Resumen general del día - <span id="currentDate"></span></p>
+        </div>
+
+        <div class="row mb-4">
+          <div class="col-md-4 mb-3">
+            <div class="stat-card bg-primary-gradient">
+              <i class="bi bi-calendar-check"></i>
+              <h3 id="stat-reservas-total">0</h3>
+              <p>Reservas Hoy</p>
+            </div>
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="stat-card bg-success-gradient">
+              <i class="bi bi-check-circle"></i>
+              <h3 id="stat-reservas-confirmadas">0</h3>
+              <p>Confirmadas</p>
+            </div>
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="stat-card bg-warning-gradient">
+              <i class="bi bi-hourglass-split"></i>
+              <h3 id="stat-reservas-pendientes">0</h3>
+              <p>Pendientes</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <div class="stat-card bg-danger-gradient">
+              <i class="bi bi-clock"></i>
+              <h3 id="stat-clientes-esperando">0</h3>
+              <p>En Espera</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-3">
+            <div class="stat-card bg-info-gradient">
+              <i class="bi bi-people"></i>
+              <h3 id="stat-clientes-sentados">0</h3>
+              <p>Sentados</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-3">
+            <div class="stat-card bg-success-gradient">
+              <i class="bi bi-table"></i>
+              <h3 id="stat-mesas-disponibles">0</h3>
+              <p>Mesas Disponibles</p>
+            </div>
+          </div>
+          <div class="col-md-3 mb-3">
+            <div class="stat-card bg-secondary-gradient">
+              <i class="bi bi-grid"></i>
+              <h3 id="stat-mesas-total">0</h3>
+              <p>Total Mesas</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mesas Tab -->
+      <div class="tab-pane fade" id="mesas" role="tabpanel">
+        <div class="page-header">
+          <h2><i class="bi bi-table"></i> Gestión de Mesas</h2>
+          <p>Control de disponibilidad y asignación de mesas</p>
+        </div>
+
+        <div class="filter-section">
+          <div class="row align-items-end">
+            <div class="col-md-4">
+              <label class="form-label">Filtrar por estado:</label>
+              <select class="form-select" id="filterEstadoMesa">
+                <option value="">Todas</option>
+                <option value="DISPONIBLE">Disponibles</option>
+                <option value="OCUPADA">Ocupadas</option>
+                <option value="RESERVADA">Reservadas</option>
+                <option value="MANTENIMIENTO">Mantenimiento</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Capacidad mínima:</label>
+              <input type="number" class="form-control" id="filterCapacidadMin" placeholder="Ej: 4">
+            </div>
+            <div class="col-md-4">
+              <button class="btn btn-primary w-100" onclick="loadMesas()">
+                <i class="bi bi-search"></i> Buscar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mesasGrid" class="row">
+          <!-- Mesas will be loaded here -->
+        </div>
+      </div>
+
+      <!-- Reservas Tab -->
+      <div class="tab-pane fade" id="reservas" role="tabpanel">
+        <div class="page-header d-flex justify-content-between align-items-center">
+          <div>
+            <h2><i class="bi bi-calendar-check"></i> Reservas</h2>
+            <p>Gestión de reservas del restaurante</p>
+          </div>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newReservaModal">
+            <i class="bi bi-plus-circle"></i> Nueva Reserva
+          </button>
+        </div>
+
+        <div class="filter-section">
+          <div class="row align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Fecha:</label>
+              <input type="date" class="form-control" id="filterFechaReserva">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Estado:</label>
+              <select class="form-select" id="filterEstadoReserva">
+                <option value="">Todas</option>
+                <option value="PENDIENTE">Pendientes</option>
+                <option value="CONFIRMADA">Confirmadas</option>
+                <option value="CANCELADA">Canceladas</option>
+                <option value="EN_ESPERA">En Espera</option>
+                <option value="SENTADO">Sentados</option>
+                <option value="COMPLETADA">Completadas</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Mesa:</label>
+              <select class="form-select" id="filterMesaReserva">
+                <option value="">Todas</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-primary w-100" onclick="loadReservas()">
+                <i class="bi bi-search"></i> Buscar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Personas</th>
+                    <th>Mesa</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="reservasTableBody">
+                  <tr>
+                    <td colspan="7" class="text-center">Cargando reservas...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Waitlist Tab -->
+      <div class="tab-pane fade" id="waitlist" role="tabpanel">
+        <div class="page-header d-flex justify-content-between align-items-center">
+          <div>
+            <h2><i class="bi bi-clock-history"></i> Lista de Espera</h2>
+            <p>Gestión de clientes en espera - Hoy</p>
+          </div>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addWaitlistModal">
+            <i class="bi bi-plus-circle"></i> Agregar Cliente
+          </button>
+        </div>
+
+        <div id="waitlistContainer">
+          <!-- Waitlist items will be loaded here -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal: Nueva Reserva -->
+  <div class="modal fade" id="newReservaModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Nueva Reserva</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="newReservaForm">
+            <div class="mb-3">
+              <label class="form-label">Nombre del Cliente *</label>
+              <input type="text" class="form-control" id="newReservaNombre" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-control" id="newReservaEmail">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Teléfono</label>
+              <input type="tel" class="form-control" id="newReservaTelefono">
+            </div>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha *</label>
+                <input type="date" class="form-control" id="newReservaFecha" required>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Hora *</label>
+                <input type="time" class="form-control" id="newReservaHora" required>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Número de Personas *</label>
+              <input type="number" class="form-control" id="newReservaPersonas" min="1" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Mesa (opcional)</label>
+              <select class="form-select" id="newReservaMesa">
+                <option value="">Sin asignar</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Notas Especiales</label>
+              <textarea class="form-control" id="newReservaNotas" rows="3"></textarea>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="createReserva()">
+            <i class="bi bi-check-circle"></i> Crear Reserva
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Agregar a Lista de Espera -->
+  <div class="modal fade" id="addWaitlistModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Agregar a Lista de Espera</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addWaitlistForm">
+            <div class="mb-3">
+              <label class="form-label">Nombre del Cliente *</label>
+              <input type="text" class="form-control" id="waitlistNombre" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Teléfono</label>
+              <input type="tel" class="form-control" id="waitlistTelefono">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Número de Personas *</label>
+              <input type="number" class="form-control" id="waitlistPersonas" min="1" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Notas Especiales</label>
+              <textarea class="form-control" id="waitlistNotas" rows="3"></textarea>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="addToWaitlist()">
+            <i class="bi bi-check-circle"></i> Agregar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Asignar Mesa -->
+  <div class="modal fade" id="asignarMesaModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-table"></i> Asignar Mesa</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="asignarMesaReservaId">
+          <div class="mb-3">
+            <label class="form-label">Seleccionar Mesa Disponible</label>
+            <select class="form-select" id="asignarMesaSelect">
+              <option value="">Cargando mesas...</option>
+            </select>
+          </div>
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> El cliente será sentado y la mesa marcada como ocupada.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="confirmarAsignarMesa()">
+            <i class="bi bi-check-circle"></i> Asignar y Sentar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    // Firebase Configuration
+    const firebaseConfig = <%- JSON.stringify(firebaseConfig) %>;
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    let currentUser = null;
+    let authToken = null;
+
+    // Authentication
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('userEmail').textContent = user.email;
+        authToken = await user.getIdToken();
+        
+        // Set session
+        await fetch('/auth/session', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify({ idToken: authToken })
+        });
+
+        // Initialize dashboard
+        loadDashboard();
+        loadMesasForFilters();
+      } else {
+        window.location.href = '/login';
+      }
+    });
+
+    // Show current date
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('es-ES', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+
+    // Set today's date as default
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('filterFechaReserva').value = today;
+    document.getElementById('newReservaFecha').value = today;
+
+    // Tab event listeners
+    document.querySelectorAll('[data-bs-toggle="pill"]').forEach(tab => {
+      tab.addEventListener('shown.bs.tab', (e) => {
+        const target = e.target.getAttribute('href');
+        if (target === '#dashboard') loadDashboard();
+        if (target === '#mesas') loadMesas();
+        if (target === '#reservas') loadReservas();
+        if (target === '#waitlist') loadWaitlist();
+      });
+    });
+
+    // API Helper
+    async function apiRequest(endpoint, method = 'GET', body = null) {
+      const options = {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        }
+      };
+      if (body) options.body = JSON.stringify(body);
+
+      const response = await fetch(endpoint, options);
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.message || 'Error en la solicitud');
+      }
+      
+      return data;
+    }
+
+    // Dashboard
+    async function loadDashboard() {
+      try {
+        const data = await apiRequest('/recepcion/dashboard');
+        
+        document.getElementById('stat-reservas-total').textContent = data.data.reservas.total;
+        document.getElementById('stat-reservas-confirmadas').textContent = data.data.reservas.confirmadas;
+        document.getElementById('stat-reservas-pendientes').textContent = data.data.reservas.pendientes;
+        document.getElementById('stat-clientes-esperando').textContent = data.data.reservas.esperando;
+        document.getElementById('stat-clientes-sentados').textContent = data.data.reservas.sentados;
+        document.getElementById('stat-mesas-disponibles').textContent = data.data.mesas.disponibles;
+        document.getElementById('stat-mesas-total').textContent = data.data.mesas.total;
+      } catch (error) {
+        console.error('Error loading dashboard:', error);
+        alert('Error al cargar el dashboard: ' + error.message);
+      }
+    }
+
+    // Mesas
+    async function loadMesas() {
+      try {
+        const estado = document.getElementById('filterEstadoMesa').value;
+        const capacidad = document.getElementById('filterCapacidadMin').value;
+        
+        let url = '/recepcion/mesas?';
+        if (estado) url += `estado=${estado}&`;
+        if (capacidad) url += `capacidadMin=${capacidad}&`;
+        
+        const data = await apiRequest(url);
+        
+        const grid = document.getElementById('mesasGrid');
+        if (data.data.length === 0) {
+          grid.innerHTML = '<div class="col-12 text-center text-muted py-5">No se encontraron mesas</div>';
+          return;
+        }
+        
+        grid.innerHTML = data.data.map(mesa => `
+          <div class="col-md-3 mb-4">
+            <div class="mesa-card ${mesa.estado.toLowerCase()}" onclick="showMesaActions('${mesa._id}', '${mesa.estado}', ${mesa.numero})">
+              <h4><i class="bi bi-table"></i> Mesa ${mesa.numero}</h4>
+              <div class="mesa-info">
+                <div><i class="bi bi-people"></i> ${mesa.capacidad} personas</div>
+                <div><i class="bi bi-geo-alt"></i> ${mesa.ubicacion}</div>
+                <div class="mt-2">
+                  <span class="badge bg-${getBadgeColor(mesa.estado)}">${getEstadoText(mesa.estado)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading mesas:', error);
+        alert('Error al cargar mesas: ' + error.message);
+      }
+    }
+
+    async function showMesaActions(mesaId, estado, numero) {
+      const actions = {
+        'DISPONIBLE': [
+          { label: 'Marcar como Ocupada', action: () => cambiarEstadoMesa(mesaId, 'OCUPADA') },
+          { label: 'Marcar como Reservada', action: () => cambiarEstadoMesa(mesaId, 'RESERVADA') },
+          { label: 'Enviar a Mantenimiento', action: () => cambiarEstadoMesa(mesaId, 'MANTENIMIENTO') }
+        ],
+        'OCUPADA': [
+          { label: 'Liberar Mesa', action: () => liberarMesa(mesaId) }
+        ],
+        'RESERVADA': [
+          { label: 'Marcar como Disponible', action: () => cambiarEstadoMesa(mesaId, 'DISPONIBLE') }
+        ],
+        'MANTENIMIENTO': [
+          { label: 'Marcar como Disponible', action: () => cambiarEstadoMesa(mesaId, 'DISPONIBLE') }
+        ]
+      };
+
+      const options = actions[estado] || [];
+      if (options.length === 0) return;
+
+      const buttons = options.map((opt, i) => 
+        `<button class="btn btn-${i === 0 ? 'primary' : 'secondary'} w-100 mb-2" onclick="mesaAction${i}()">${opt.label}</button>`
+      ).join('');
+
+      const modalHTML = `
+        <div class="modal fade" id="mesaActionModal" tabindex="-1">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">Mesa ${numero} - Acciones</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                ${buttons}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const existingModal = document.getElementById('mesaActionModal');
+      if (existingModal) existingModal.remove();
+
+      document.body.insertAdjacentHTML('beforeend', modalHTML);
+      
+      options.forEach((opt, i) => {
+        window[`mesaAction${i}`] = async () => {
+          await opt.action();
+          bootstrap.Modal.getInstance(document.getElementById('mesaActionModal')).hide();
+        };
+      });
+
+      new bootstrap.Modal(document.getElementById('mesaActionModal')).show();
+    }
+
+    async function cambiarEstadoMesa(mesaId, nuevoEstado) {
+      try {
+        await apiRequest(`/recepcion/mesas/${mesaId}/estado`, 'PUT', { estado: nuevoEstado });
+        alert('Estado de mesa actualizado');
+        loadMesas();
+        loadDashboard();
+      } catch (error) {
+        alert('Error al cambiar estado: ' + error.message);
+      }
+    }
+
+    async function liberarMesa(mesaId) {
+      try {
+        await apiRequest(`/recepcion/mesas/${mesaId}/liberar`, 'POST');
+        alert('Mesa liberada exitosamente');
+        loadMesas();
+        loadDashboard();
+      } catch (error) {
+        alert('Error al liberar mesa: ' + error.message);
+      }
+    }
+
+    // Reservas
+    async function loadReservas() {
+      try {
+        const fecha = document.getElementById('filterFechaReserva').value;
+        const estado = document.getElementById('filterEstadoReserva').value;
+        const mesa = document.getElementById('filterMesaReserva').value;
+        
+        let url = '/recepcion/reservas?';
+        if (fecha) url += `fecha=${fecha}&`;
+        if (estado) url += `estado=${estado}&`;
+        if (mesa) url += `mesa=${mesa}&`;
+        
+        const data = await apiRequest(url);
+        
+        const tbody = document.getElementById('reservasTableBody');
+        if (data.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No se encontraron reservas</td></tr>';
+          return;
+        }
+        
+        tbody.innerHTML = data.data.map(reserva => `
+          <tr>
+            <td>
+              <strong>${reserva.nombreCliente}</strong><br>
+              <small class="text-muted">${reserva.emailCliente || 'Sin email'}</small><br>
+              <small class="text-muted">${reserva.telefono || 'Sin teléfono'}</small>
+            </td>
+            <td>${new Date(reserva.fecha).toLocaleDateString('es-ES')}</td>
+            <td>${reserva.hora}</td>
+            <td><i class="bi bi-people"></i> ${reserva.numeroPersonas}</td>
+            <td>${reserva.mesa ? `Mesa ${reserva.mesa.numero}` : '<span class="text-muted">Sin asignar</span>'}</td>
+            <td><span class="badge bg-${getBadgeColor(reserva.estado)}">${getEstadoText(reserva.estado)}</span></td>
+            <td>
+              ${getReservaActions(reserva)}
+            </td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading reservas:', error);
+        alert('Error al cargar reservas: ' + error.message);
+      }
+    }
+
+    function getReservaActions(reserva) {
+      const buttons = [];
+      
+      if (reserva.estado === 'PENDIENTE') {
+        buttons.push(`<button class="btn btn-sm btn-success" onclick="confirmarReserva('${reserva._id}')">Confirmar</button>`);
+      }
+      
+      if (reserva.estado === 'CONFIRMADA' && !reserva.clienteLlego) {
+        buttons.push(`<button class="btn btn-sm btn-info" onclick="marcarLlegada('${reserva._id}')">Llegó</button>`);
+      }
+      
+      if (['PENDIENTE', 'CONFIRMADA', 'EN_ESPERA'].includes(reserva.estado)) {
+        buttons.push(`<button class="btn btn-sm btn-danger" onclick="cancelarReserva('${reserva._id}')">Cancelar</button>`);
+      }
+      
+      return buttons.join(' ') || '<span class="text-muted">-</span>';
+    }
+
+    async function createReserva() {
+      try {
+        const form = {
+          nombreCliente: document.getElementById('newReservaNombre').value,
+          emailCliente: document.getElementById('newReservaEmail').value,
+          telefono: document.getElementById('newReservaTelefono').value,
+          fecha: document.getElementById('newReservaFecha').value,
+          hora: document.getElementById('newReservaHora').value,
+          numeroPersonas: document.getElementById('newReservaPersonas').value,
+          mesa: document.getElementById('newReservaMesa').value || null,
+          notasEspeciales: document.getElementById('newReservaNotas').value
+        };
+
+        await apiRequest('/recepcion/reservas', 'POST', form);
+        alert('Reserva creada exitosamente');
+        bootstrap.Modal.getInstance(document.getElementById('newReservaModal')).hide();
+        document.getElementById('newReservaForm').reset();
+        loadReservas();
+        loadDashboard();
+      } catch (error) {
+        alert('Error al crear reserva: ' + error.message);
+      }
+    }
+
+    async function confirmarReserva(id) {
+      try {
+        await apiRequest(`/recepcion/reservas/${id}/confirmar`, 'PUT');
+        alert('Reserva confirmada');
+        loadReservas();
+        loadDashboard();
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function cancelarReserva(id) {
+      if (!confirm('¿Está seguro de cancelar esta reserva?')) return;
+      try {
+        await apiRequest(`/recepcion/reservas/${id}/cancelar`, 'PUT');
+        alert('Reserva cancelada');
+        loadReservas();
+        loadDashboard();
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function marcarLlegada(id) {
+      try {
+        await apiRequest(`/recepcion/waitlist/${id}/llamar`, 'PUT');
+        alert('Cliente marcado como presente');
+        loadReservas();
+        loadWaitlist();
+        loadDashboard();
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    // Waitlist
+    async function loadWaitlist() {
+      try {
+        const data = await apiRequest('/recepcion/waitlist');
+        
+        const container = document.getElementById('waitlistContainer');
+        if (data.data.length === 0) {
+          container.innerHTML = '<div class="alert alert-info"><i class="bi bi-info-circle"></i> No hay clientes en lista de espera</div>';
+          return;
+        }
+        
+        container.innerHTML = data.data.map(item => {
+          const tiempoEspera = item.horaLlegada ? calcularTiempoEspera(item.horaLlegada) : '-';
+          const isPriority = tiempoEspera && parseInt(tiempoEspera) > 30;
+          
+          return `
+            <div class="waitlist-item ${isPriority ? 'priority' : ''}">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <h5 class="mb-1">${item.nombreCliente}</h5>
+                  <p class="mb-1 text-muted">
+                    <i class="bi bi-people"></i> ${item.numeroPersonas} personas
+                    ${item.telefono ? `<i class="bi bi-telephone ms-3"></i> ${item.telefono}` : ''}
+                  </p>
+                  <p class="mb-1">
+                    <span class="badge bg-${getBadgeColor(item.estado)}">${getEstadoText(item.estado)}</span>
+                    ${item.horaLlegada ? `<span class="time-badge badge bg-secondary ms-2"><i class="bi bi-clock"></i> Esperando ${tiempoEspera} min</span>` : ''}
+                    ${item.mesa ? `<span class="badge bg-info ms-2"><i class="bi bi-table"></i> Mesa ${item.mesa.numero}</span>` : ''}
+                  </p>
+                  ${item.notasEspeciales ? `<small class="text-muted"><i class="bi bi-chat-left-text"></i> ${item.notasEspeciales}</small>` : ''}
+                </div>
+                <div class="btn-group-vertical">
+                  ${item.estado === 'EN_ESPERA' && !item.mesa ? 
+                    `<button class="btn btn-sm btn-primary mb-1" onclick="mostrarAsignarMesa('${item._id}')">
+                      <i class="bi bi-table"></i> Asignar Mesa
+                    </button>` : ''}
+                  ${item.estado === 'CONFIRMADA' && !item.clienteLlego ?
+                    `<button class="btn btn-sm btn-info mb-1" onclick="marcarLlegada('${item._id}')">
+                      <i class="bi bi-check-circle"></i> Llegó
+                    </button>` : ''}
+                  ${['CONFIRMADA', 'EN_ESPERA'].includes(item.estado) ?
+                    `<button class="btn btn-sm btn-danger" onclick="cancelarWaitlist('${item._id}')">
+                      <i class="bi bi-x-circle"></i> Cancelar
+                    </button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('Error loading waitlist:', error);
+        alert('Error al cargar lista de espera: ' + error.message);
+      }
+    }
+
+    async function addToWaitlist() {
+      try {
+        const form = {
+          nombreCliente: document.getElementById('waitlistNombre').value,
+          telefono: document.getElementById('waitlistTelefono').value,
+          numeroPersonas: document.getElementById('waitlistPersonas').value,
+          notasEspeciales: document.getElementById('waitlistNotas').value
+        };
+
+        await apiRequest('/recepcion/waitlist', 'POST', form);
+        alert('Cliente agregado a la lista de espera');
+        bootstrap.Modal.getInstance(document.getElementById('addWaitlistModal')).hide();
+        document.getElementById('addWaitlistForm').reset();
+        loadWaitlist();
+        loadDashboard();
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function cancelarWaitlist(id) {
+      if (!confirm('¿Está seguro de cancelar esta entrada?')) return;
+      try {
+        await apiRequest(`/recepcion/waitlist/${id}/cancelar`, 'PUT');
+        alert('Entrada cancelada');
+        loadWaitlist();
+        loadDashboard();
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function mostrarAsignarMesa(reservaId) {
+      try {
+        document.getElementById('asignarMesaReservaId').value = reservaId;
+        
+        const data = await apiRequest('/recepcion/mesas?estado=DISPONIBLE');
+        const select = document.getElementById('asignarMesaSelect');
+        
+        if (data.data.length === 0) {
+          select.innerHTML = '<option value="">No hay mesas disponibles</option>';
+        } else {
+          select.innerHTML = '<option value="">Seleccione una mesa</option>' +
+            data.data.map(mesa => 
+              `<option value="${mesa._id}">Mesa ${mesa.numero} - ${mesa.capacidad} personas (${mesa.ubicacion})</option>`
+            ).join('');
+        }
+        
+        new bootstrap.Modal(document.getElementById('asignarMesaModal')).show();
+      } catch (error) {
+        alert('Error al cargar mesas: ' + error.message);
+      }
+    }
+
+    async function confirmarAsignarMesa() {
+      try {
+        const reservaId = document.getElementById('asignarMesaReservaId').value;
+        const mesaId = document.getElementById('asignarMesaSelect').value;
+        
+        if (!mesaId) {
+          alert('Por favor seleccione una mesa');
+          return;
+        }
+
+        await apiRequest(`/recepcion/waitlist/${reservaId}/atender`, 'PUT', { mesaId });
+        alert('Cliente sentado exitosamente');
+        bootstrap.Modal.getInstance(document.getElementById('asignarMesaModal')).hide();
+        loadWaitlist();
+        loadMesas();
+        loadDashboard();
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    // Helper Functions
+    function getBadgeColor(estado) {
+      const colors = {
+        'DISPONIBLE': 'success',
+        'OCUPADA': 'danger',
+        'RESERVADA': 'warning',
+        'MANTENIMIENTO': 'secondary',
+        'PENDIENTE': 'warning',
+        'CONFIRMADA': 'success',
+        'CANCELADA': 'danger',
+        'EN_ESPERA': 'info',
+        'SENTADO': 'primary',
+        'COMPLETADA': 'secondary'
+      };
+      return colors[estado] || 'secondary';
+    }
+
+    function getEstadoText(estado) {
+      const texts = {
+        'DISPONIBLE': 'Disponible',
+        'OCUPADA': 'Ocupada',
+        'RESERVADA': 'Reservada',
+        'MANTENIMIENTO': 'Mantenimiento',
+        'PENDIENTE': 'Pendiente',
+        'CONFIRMADA': 'Confirmada',
+        'CANCELADA': 'Cancelada',
+        'EN_ESPERA': 'En Espera',
+        'SENTADO': 'Sentado',
+        'COMPLETADA': 'Completada'
+      };
+      return texts[estado] || estado;
+    }
+
+    function calcularTiempoEspera(horaLlegada) {
+      const ahora = new Date();
+      const llegada = new Date(horaLlegada);
+      const diff = Math.floor((ahora - llegada) / 1000 / 60);
+      return diff;
+    }
+
+    async function loadMesasForFilters() {
+      try {
+        const data = await apiRequest('/recepcion/mesas');
+        
+        const filterSelect = document.getElementById('filterMesaReserva');
+        filterSelect.innerHTML = '<option value="">Todas</option>' +
+          data.data.map(mesa => `<option value="${mesa._id}">Mesa ${mesa.numero}</option>`).join('');
+        
+        const newReservaSelect = document.getElementById('newReservaMesa');
+        newReservaSelect.innerHTML = '<option value="">Sin asignar</option>' +
+          data.data.filter(m => m.estado === 'DISPONIBLE').map(mesa => 
+            `<option value="${mesa._id}">Mesa ${mesa.numero} - ${mesa.capacidad} personas</option>`
+          ).join('');
+      } catch (error) {
+        console.error('Error loading mesas for filters:', error);
+      }
+    }
+
+    async function logout() {
+      try {
+        await auth.signOut();
+        window.location.href = '/login';
+      } catch (error) {
+        console.error('Error logging out:', error);
+        alert('Error al cerrar sesión');
+      }
+    }
+  </script>
+</body>
+</html>
