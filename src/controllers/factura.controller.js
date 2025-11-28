@@ -1,4 +1,11 @@
 const Factura = require('../models/factura.model');
+const Mesa = require('../models/mesa.model');
+
+const syncMesaByFacturas = async (mesaId) => {
+  if (!mesaId) return;
+  const pendientes = await Factura.countDocuments({ mesa: mesaId, estadoPago: 'PENDIENTE' });
+  await Mesa.findByIdAndUpdate(mesaId, { estado: pendientes === 0 ? 'LIBRE' : 'OCUPADA' });
+};
 
 // GET /facturas
 const getFacturas = async (_req, res) => {
@@ -16,6 +23,7 @@ const createFactura = async (req, res) => {
   try {
     const { mesa, cliente, montoTotal, estadoPago } = req.body;
     const factura = await Factura.create({ mesa, cliente, montoTotal, estadoPago });
+    await syncMesaByFacturas(mesa);
     res.status(201).json(factura);
   } catch (error) {
     console.error('[facturas:create] error', error);
@@ -29,6 +37,7 @@ const updateFactura = async (req, res) => {
     const { id } = req.params;
     const updated = await Factura.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });
     if (!updated) return res.status(404).json({ message: 'Factura not found' });
+    await syncMesaByFacturas(updated.mesa);
     res.json(updated);
   } catch (error) {
     console.error('[facturas:update] error', error);

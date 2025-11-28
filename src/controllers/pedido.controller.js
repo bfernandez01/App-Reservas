@@ -1,4 +1,5 @@
 const Pedido = require('../models/pedido.model');
+const Mesa = require('../models/mesa.model');
 
 // GET /pedidos
 const getPedidos = async (_req, res) => {
@@ -22,6 +23,12 @@ const createPedido = async (req, res) => {
       estadoComanda,
       notas,
     });
+
+    // Libre/Reservada -> Ocupada cuando se crea un pedido
+    if (mesa) {
+      await Mesa.findByIdAndUpdate(mesa, { estado: 'OCUPADA' });
+    }
+
     res.status(201).json(pedido);
   } catch (error) {
     console.error('[pedidos:create] error', error);

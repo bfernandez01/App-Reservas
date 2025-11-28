@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin | Usuarios</title>
+  <style>
+    body { margin:0; font-family: Inter, system-ui, sans-serif; background:#0b1221; color:#e2e8f0; padding:24px; }
+    h1 { margin:0 0 10px; }
+    .muted { color:#94a3b8; }
+    .grid { display:grid; grid-template-columns: 340px 1fr; gap:16px; align-items:start; }
+    .card { background:#0f172a; border:1px solid rgba(148,163,184,0.2); border-radius:12px; padding:16px; box-shadow:0 18px 32px -24px rgba(0,0,0,0.5); }
+    label { display:block; margin-bottom:6px; color:#94a3b8; font-size:13px; }
+    input, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.7); color:#e2e8f0; margin-bottom:10px; }
+    button { padding:10px 12px; border:none; border-radius:10px; background:linear-gradient(135deg,#22d3ee,#0ea5e9); color:#0b1221; font-weight:700; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { padding:10px 8px; border-bottom:1px solid rgba(148,163,184,0.15); text-align:left; font-size:13px; }
+    th { color:#94a3b8; }
+    .pill { display:inline-flex; padding:4px 8px; border-radius:999px; background:rgba(34,211,238,0.1); border:1px solid rgba(34,211,238,0.3); color:#bfeafe; font-size:12px; }
+    .actions { display:flex; gap:8px; }
+  </style>
+</head>
+<body>
+  <h1>Gestión de Usuarios</h1>
+  <p class="muted">Crear, listar y eliminar usuarios (perfil de app, no contraseñas).</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Crear usuario</h3>
+      <label>Nombre</label>
+      <input id="name" placeholder="Nombre completo" />
+      <label>Email</label>
+      <input id="email" type="email" placeholder="email@dominio.com" />
+      <label>Rol</label>
+      <select id="role">
+        <option>ADMIN</option><option>RECEPCION</option><option>MESERO</option><option>CAJERO</option><option>USER</option>
+      </select>
+      <button id="createBtn">Crear</button>
+      <p id="msg" class="muted"></p>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0">Usuarios</h3>
+        <button id="refreshBtn" style="background:#1f2937;color:#e2e8f0;">Refrescar</button>
+      </div>
+      <table>
+        <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const rows = document.getElementById('rows');
+    const msg = document.getElementById('msg');
+    const api = {
+      list: () => fetch('/admin/api/users', { cache: 'no-store' }).then(r=>r.json()),
+      create: (payload) => fetch('/admin/api/users', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), cache: 'no-store'}),
+      remove: (id) => fetch('/admin/api/users/' + id, {method:'DELETE', cache: 'no-store'})
+    };
+
+    const render = (data=[]) => {
+      rows.innerHTML = data.map(u => `
+        <tr>
+          <td>${u.name || ''}</td>
+          <td>${u.email}</td>
+          <td><span class="pill">${u.role}</span></td>
+          <td class="actions">
+            <button onclick="deleteUser('${u._id}')" style="background:#ef4444;color:white;">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    };
+
+    async function load() {
+      const data = await api.list();
+      render(data);
+    }
+
+    document.getElementById('createBtn').onclick = async () => {
+      msg.textContent = '';
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const role = document.getElementById('role').value;
+      if (!name || !email) { msg.textContent = 'Nombre y email requeridos'; return; }
+      const res = await api.create({ name, email, role });
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        msg.textContent = err.message || 'No se pudo crear';
+        return;
+      }
+      msg.textContent = 'Creado';
+      document.getElementById('name').value = '';
+      document.getElementById('email').value = '';
+      load();
+    };
+
+    window.deleteUser = async (id) => {
+      if (!confirm('Eliminar usuario?')) return;
+      await api.remove(id);
+      load();
+    };
+
+    document.getElementById('refreshBtn').onclick = load;
+    load();
+  </script>
+</body>
+</html>

@@ -2,7 +2,10 @@ const mongoose = require('mongoose');
 
 const reservaSchema = new mongoose.Schema(
   {
-    cliente: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    // Puede ser referencia a User o solo nombre de cliente invitado
+    cliente: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    clienteNombre: { type: String, trim: true },
+    correoCliente: { type: String, trim: true, lowercase: true },
     mesa: { type: mongoose.Schema.Types.ObjectId, ref: 'Mesa', required: true },
     fechaHoraReserva: { type: Date, required: true },
     duracionMinutos: { type: Number, required: true, min: 1 },

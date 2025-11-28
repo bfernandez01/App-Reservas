@@ -120,7 +120,13 @@
       <h1 class="title">Overview operativo</h1>
       <p class="muted">Gestión de usuarios, mesas, reservas, pedidos y facturación en un vistazo.</p>
     </div>
-    <div class="pill">Live</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a class="pill" href="/admin/users" style="text-decoration:none;">Usuarios</a>
+      <a class="pill" href="/admin/mesas" style="text-decoration:none;">Mesas</a>
+      <a class="pill" href="/admin/reservas" style="text-decoration:none;">Reservas</a>
+      <a class="pill" href="/admin/pedidos" style="text-decoration:none;">Pedidos</a>
+      <a class="pill" href="/admin/facturas" style="text-decoration:none;">Facturas</a>
+    </div>
   </header>
 
   <section class="grid">
@@ -128,38 +134,40 @@
       <h3>Usuarios</h3>
       <p class="muted">Por rol</p>
       <div class="metrics">
-        <% Object.entries(metrics.users || {}).forEach(([role, total]) => { %>
-          <div class="badge accent"><span><%= role %></span><strong><%= total %></strong></div>
-        <% }) %>
+        <div class="badge accent"><span>ADMIN</span><strong id="u-admin"><%= metrics?.users?.ADMIN || 0 %></strong></div>
+        <div class="badge accent"><span>RECEPCION</span><strong id="u-recep"><%= metrics?.users?.RECEPCION || 0 %></strong></div>
+        <div class="badge accent"><span>MESERO</span><strong id="u-mesero"><%= metrics?.users?.MESERO || 0 %></strong></div>
+        <div class="badge accent"><span>CAJERO</span><strong id="u-cajero"><%= metrics?.users?.CAJERO || 0 %></strong></div>
+        <div class="badge accent"><span>USER</span><strong id="u-user"><%= metrics?.users?.USER || 0 %></strong></div>
       </div>
     </div>
     <div class="card">
       <h3>Mesas</h3>
       <p class="muted">Estado</p>
       <div class="metrics">
-        <div class="badge success"><span>Libres</span><strong><%= metrics.mesas?.LIBRE || 0 %></strong></div>
-        <div class="badge accent"><span>Reservadas</span><strong><%= metrics.mesas?.RESERVADA || 0 %></strong></div>
-        <div class="badge danger"><span>Ocupadas</span><strong><%= metrics.mesas?.OCUPADA || 0 %></strong></div>
+        <div class="badge success"><span>Libres</span><strong id="m-libres"><%= metrics.mesas?.LIBRE || 0 %></strong></div>
+        <div class="badge accent"><span>Reservadas</span><strong id="m-res"><%= metrics.mesas?.RESERVADA || 0 %></strong></div>
+        <div class="badge danger"><span>Ocupadas</span><strong id="m-ocu"><%= metrics.mesas?.OCUPADA || 0 %></strong></div>
       </div>
     </div>
     <div class="card">
       <h3>Reservas</h3>
       <p class="muted">Estado</p>
       <div class="metrics">
-        <div class="badge"><span>Pendientes</span><strong><%= metrics.reservas?.PENDIENTE || 0 %></strong></div>
-        <div class="badge success"><span>Confirmadas</span><strong><%= metrics.reservas?.CONFIRMADA || 0 %></strong></div>
-        <div class="badge danger"><span>Canceladas</span><strong><%= metrics.reservas?.CANCELADA || 0 %></strong></div>
+        <div class="badge"><span>Pendientes</span><strong id="r-pen"><%= metrics.reservas?.PENDIENTE || 0 %></strong></div>
+        <div class="badge success"><span>Confirmadas</span><strong id="r-con"><%= metrics.reservas?.CONFIRMADA || 0 %></strong></div>
+        <div class="badge danger"><span>Canceladas</span><strong id="r-can"><%= metrics.reservas?.CANCELADA || 0 %></strong></div>
       </div>
     </div>
     <div class="card">
       <h3>Pedidos y Facturas</h3>
       <p class="muted">Progreso de comanda y pagos</p>
       <div class="metrics">
-        <div class="badge"><span>En prep.</span><strong><%= metrics.pedidos?.EN_PREPARACION || 0 %></strong></div>
-        <div class="badge accent"><span>Listas</span><strong><%= metrics.pedidos?.LISTA || 0 %></strong></div>
-        <div class="badge success"><span>Entregadas</span><strong><%= metrics.pedidos?.ENTREGADA || 0 %></strong></div>
-        <div class="badge danger"><span>Facturas pend.</span><strong><%= metrics.facturas?.PENDIENTE || 0 %></strong></div>
-        <div class="badge success"><span>Pagadas</span><strong><%= metrics.facturas?.PAGADA || 0 %></strong></div>
+        <div class="badge"><span>En prep.</span><strong id="p-prep"><%= metrics.pedidos?.EN_PREPARACION || 0 %></strong></div>
+        <div class="badge accent"><span>Listas</span><strong id="p-lista"><%= metrics.pedidos?.LISTA || 0 %></strong></div>
+        <div class="badge success"><span>Entregadas</span><strong id="p-ent"><%= metrics.pedidos?.ENTREGADA || 0 %></strong></div>
+        <div class="badge danger"><span>Facturas pend.</span><strong id="f-pen"><%= metrics.facturas?.PENDIENTE || 0 %></strong></div>
+        <div class="badge success"><span>Pagadas</span><strong id="f-pag"><%= metrics.facturas?.PAGADA || 0 %></strong></div>
       </div>
     </div>
   </section>
@@ -172,7 +180,7 @@
         <thead>
           <tr><th>Nombre</th><th>Email</th><th>Rol</th></tr>
         </thead>
-        <tbody>
+        <tbody id="latest-users">
           <% latest.users.forEach((u) => { %>
             <tr>
               <td><%= u.name %></td>
@@ -190,7 +198,7 @@
         <thead>
           <tr><th>Cliente</th><th>Mesa</th><th>Estado</th></tr>
         </thead>
-        <tbody>
+        <tbody id="latest-reservas">
           <% latest.reservas.forEach((r) => { %>
             <tr>
               <td><%= r.cliente?.name || 'N/A' %></td>
@@ -208,7 +216,7 @@
         <thead>
           <tr><th>Mesa</th><th>Mesero</th><th>Estado</th></tr>
         </thead>
-        <tbody>
+        <tbody id="latest-pedidos">
           <% latest.pedidos.forEach((p) => { %>
             <tr>
               <td><%= p.mesa?.nombre || 'N/A' %></td>
@@ -226,7 +234,7 @@
         <thead>
           <tr><th>Mesa</th><th>Cliente</th><th>Pago</th></tr>
         </thead>
-        <tbody>
+        <tbody id="latest-facturas">
           <% latest.facturas.forEach((f) => { %>
             <tr>
               <td><%= f.mesa?.nombre || 'N/A' %></td>
@@ -238,5 +246,54 @@
       </table>
     </div>
   </section>
+  <script>
+    async function refreshDashboard() {
+      try {
+        const res = await fetch('/admin/api/dashboard', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val ?? 0; };
+
+        setText('u-admin', data.metrics.users.ADMIN || 0);
+        setText('u-recep', data.metrics.users.RECEPCION || 0);
+        setText('u-mesero', data.metrics.users.MESERO || 0);
+        setText('u-cajero', data.metrics.users.CAJERO || 0);
+        setText('u-user', data.metrics.users.USER || 0);
+
+        setText('m-libres', data.metrics.mesas.LIBRE || 0);
+        setText('m-res', data.metrics.mesas.RESERVADA || 0);
+        setText('m-ocu', data.metrics.mesas.OCUPADA || 0);
+
+        setText('r-pen', data.metrics.reservas.PENDIENTE || 0);
+        setText('r-con', data.metrics.reservas.CONFIRMADA || 0);
+        setText('r-can', data.metrics.reservas.CANCELADA || 0);
+
+        setText('p-prep', data.metrics.pedidos.EN_PREPARACION || 0);
+        setText('p-lista', data.metrics.pedidos.LISTA || 0);
+        setText('p-ent', data.metrics.pedidos.ENTREGADA || 0);
+
+        setText('f-pen', data.metrics.facturas.PENDIENTE || 0);
+        setText('f-pag', data.metrics.facturas.PAGADA || 0);
+
+        const renderRows = (id, rowsHtml) => { const t = document.getElementById(id); if (t) t.innerHTML = rowsHtml; };
+        renderRows('latest-users', (data.latest.users || []).map(u => `
+          <tr><td>${u.name || ''}</td><td>${u.email || ''}</td><td><span class="chip blue">${u.role}</span></td></tr>
+        `).join(''));
+        renderRows('latest-reservas', (data.latest.reservas || []).map(r => `
+          <tr><td>${r.cliente?.name || 'N/A'}</td><td>${r.mesa?.nombre || 'N/A'}</td><td><span class="chip ${r.estado==='CONFIRMADA'?'green':r.estado==='CANCELADA'?'red':'yellow'}">${r.estado}</span></td></tr>
+        `).join(''));
+        renderRows('latest-pedidos', (data.latest.pedidos || []).map(p => `
+          <tr><td>${p.mesa?.nombre || 'N/A'}</td><td>${p.mesero?.name || 'N/A'}</td><td><span class="chip ${p.estadoComanda==='ENTREGADA'?'green':p.estadoComanda==='LISTA'?'blue':'yellow'}">${p.estadoComanda}</span></td></tr>
+        `).join(''));
+        renderRows('latest-facturas', (data.latest.facturas || []).map(f => `
+          <tr><td>${f.mesa?.nombre || 'N/A'}</td><td>${f.cliente?.name || 'N/A'}</td><td><span class="chip ${f.estadoPago==='PAGADA'?'green':'red'}">${f.estadoPago}</span></td></tr>
+        `).join(''));
+      } catch (e) {
+        console.warn('No se pudo refrescar dashboard', e);
+      }
+    }
+
+    setInterval(refreshDashboard, 5000);
+  </script>
 </body>
 </html>
