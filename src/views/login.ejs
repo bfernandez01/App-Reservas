@@ -90,7 +90,7 @@
 <body>
   <div class="card">
     <h1>Login Firebase</h1>
-    <p class="sub">Autenticaci贸n con Firebase Auth (email/password).</p>
+    <p class="sub">Autenticaci髇 con Firebase Auth (email/password).</p>
     <form id="loginForm">
       <div class="row">
         <div>
@@ -98,15 +98,15 @@
           <input type="email" id="email" name="email" placeholder="email@dominio.com" required />
         </div>
         <div>
-          <label for="password">Contrase帽a</label>
+          <label for="password">Contrase馻</label>
           <input type="password" id="password" name="password" placeholder="********" required />
         </div>
       </div>
-      <button type="submit">Iniciar sesi贸n</button>
+      <button type="submit">Iniciar sesi髇</button>
       <div class="pill">Se usa Firebase Auth SDK (cliente)</div>
       <div id="alert" class="alert"></div>
       <p style="margin-top:10px; color: var(--muted); font-size: 14px;">
-        驴No tienes cuenta? <a href="/register" style="color: var(--accent); font-weight: 600; text-decoration: none;">Crea una</a>
+        縉o tienes cuenta? <a href="/register" style="color: var(--accent); font-weight: 600; text-decoration: none;">Crea una</a>
       </p>
     </form>
   </div>
@@ -115,7 +115,6 @@
   <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth-compat.js"></script>
   <script>
-    // Config p煤blica de Firebase (col贸cala en variables de entorno en el servidor)
     const firebaseConfig = {
       apiKey: "<%= firebaseConfig.apiKey %>",
       authDomain: "<%= firebaseConfig.authDomain %>",
@@ -151,11 +150,9 @@
         const cred = await auth.signInWithEmailAndPassword(email, password);
         const idToken = await cred.user.getIdToken();
         showAlert(`Login ok. UID: ${cred.user.uid}`, 'success');
-        // Guarda el token para usarlo en llamadas protegidas
         localStorage.setItem('idToken', idToken);
         console.log('[login] token stored in localStorage');
 
-        // Env铆a token al backend para crear sesi贸n con cookie
         const sessRes = await fetch('/auth/session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -163,27 +160,26 @@
         });
         if (!sessRes.ok) {
           const errBody = await sessRes.json().catch(() => ({}));
-          throw new Error(errBody.message || 'No se pudo crear la sesi贸n');
+          throw new Error(errBody.message || 'No se pudo crear la sesi髇');
         }
         const sessData = await sessRes.json();
         console.log('[login] session created', sessData);
-        // Redirige seg煤n rol
         if (sessData.role === 'ADMIN') {
           window.location.href = '/admin';
         } else if (sessData.role === 'RECEPCION') {
           window.location.href = '/recepcion';
         } else if (sessData.role === 'MESERO') {
-          showAlert('Bienvenido Mesero. Panel en construcci贸n.', 'success');
-          // TODO: window.location.href = '/mesero';
+          window.location.href = '/mesero';
+        } else if (sessData.role === 'COCINERO') {
+          window.location.href = '/cocinero';
         } else if (sessData.role === 'CAJERO') {
-          showAlert('Bienvenido Cajero. Panel en construcci贸n.', 'success');
-          // TODO: window.location.href = '/cajero';
+          window.location.href = '/cajero';
         } else {
-          showAlert(`Sesi贸n creada. Rol: ${sessData.role}`, 'success');
+          showAlert(`Sesi髇 creada. Rol: ${sessData.role}`, 'success');
         }
       } catch (err) {
         console.error('[login] error', err);
-        showAlert(err.message || 'Error al iniciar sesi贸n', 'error');
+        showAlert(err.message || 'Error al iniciar sesi髇', 'error');
       }
     });
   </script>

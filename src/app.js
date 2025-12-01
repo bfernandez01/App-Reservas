@@ -9,7 +9,10 @@ const pedidoRoutes = require('./routes/pedido.routes');
 const facturaRoutes = require('./routes/factura.routes');
 const adminRoutes = require('./routes/admin.routes');
 const authRoutes = require('./routes/auth.routes');
-const recepcionRoutes = require('./routes/recepcion.routes');
+const panelRoutes = require('./routes/panel.routes');
+const meseroRoutes = require('./routes/mesero.routes');
+const cocineroRoutes = require('./routes/cocinero.routes');
+const cajeroRoutes = require('./routes/cajero.routes');
 const { allowedRoles } = require('./controllers/user.controller');
 const session = require('express-session');
 
@@ -56,20 +59,43 @@ app.get('/login', (_req, res) => {
   res.render('login', { firebaseConfig: firebaseClientConfig });
 });
 
-// Pantalla de recepciÃ³n
+// Pantalla de recepción dedicada
 app.get('/recepcion', (_req, res) => {
-  res.render('recepcion', { firebaseConfig: firebaseClientConfig });
+  res.render('recepcion_panel');
+});
+
+// Pantalla de mesero
+app.get('/mesero', (_req, res) => {
+  res.render('mesero_panel');
+});
+
+// Pantalla de cocinero
+app.get('/cocinero', (_req, res) => {
+  res.render('cocinero_panel');
+});
+
+// Pantalla de cajero
+app.get('/cajero', (_req, res) => {
+  res.render('cajero_panel');
 });
 
 app.use('/auth', authRoutes);
-// API de usuarios
+// API de usuarios y modelos base
 app.use('/users', userRoutes);
 app.use('/mesas', mesaRoutes);
 app.use('/reservas', reservaRoutes);
 app.use('/pedidos', pedidoRoutes);
 app.use('/facturas', facturaRoutes);
+// Panel genérico (ADMIN/RECEPCION)
+app.use('/panel', panelRoutes);
+// Mesero
+app.use('/mesero', meseroRoutes);
+// Cocinero
+app.use('/cocinero', cocineroRoutes);
+// Cajero
+app.use('/cajero', cajeroRoutes);
+// Admin completo
 app.use('/admin', adminRoutes);
-app.use('/recepcion', recepcionRoutes);
 
 // Arrancar servidor y DB
 connectDB()

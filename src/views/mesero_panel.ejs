@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesero | Comandas</title>
+  <style>
+    body { margin:0; font-family: Inter, system-ui, sans-serif; background:#0b1221; color:#e2e8f0; padding:20px; }
+    h1 { margin:0 0 8px; }
+    .muted { color:#94a3b8; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+    .card { background:#0f172a; border:1px solid rgba(148,163,184,0.2); border-radius:12px; padding:14px; }
+    label { display:block; margin-bottom:6px; color:#94a3b8; font-size:13px; }
+    input, select, textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.7); color:#e2e8f0; margin-bottom:10px; }
+    button { padding:10px 12px; border:none; border-radius:10px; background:linear-gradient(135deg,#22d3ee,#0ea5e9); color:#0b1221; font-weight:700; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { padding:10px 8px; border-bottom:1px solid rgba(148,163,184,0.15); text-align:left; font-size:13px; }
+    th { color:#94a3b8; }
+    .pill { display:inline-flex; padding:4px 8px; border-radius:999px; border:1px solid rgba(148,163,184,0.3); }
+  </style>
+</head>
+<body>
+  <div style="text-align:right; margin-bottom:12px;"><button id="logoutBtn" style="padding:8px 12px; border:none; border-radius:8px; background:#1f2937; color:#e2e8f0; cursor:pointer;">Cerrar sesión</button></div>
+  <h1>Mesero</h1>
+  <p class="muted">Toma pedidos y envía a cocina/barra.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Crear pedido</h3>
+      <label>Mesa</label>
+      <select id="mesa"></select>
+      <label>Ítems (uno por línea, formato: nombre|cantidad|notas opcional)</label>
+      <textarea id="items" rows="5" placeholder="Café|2|sin azúcar"></textarea>
+      <label>Notas generales</label>
+      <input id="notas" placeholder="Observaciones" />
+      <button id="create">Enviar a cocina/barra</button>
+      <p id="msg" class="muted"></p>
+    </div>
+    <div class="card" style="grid-column: span 2;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0">Mis pedidos</h3>
+        <button id="refresh" style="background:#1f2937;color:#e2e8f0;">Refrescar</button>
+      </div>
+      <table>
+        <thead><tr><th>Mesa</th><th>Items</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const rows = document.getElementById('rows');
+    const mesaSelect = document.getElementById('mesa');
+    const msg = document.getElementById('msg');
+    let authToken = null;
+
+    async function ensureAuth() {
+      const token = localStorage.getItem('idToken');
+      if (!token) { window.location.href = '/login'; return false; }
+      authToken = token;
+      try { await fetch('/auth/session', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ idToken: token }), credentials:'same-origin' }); } catch (e) { console.warn('No se pudo crear sesión', e); }
+      return true;
+    }
+
+    async function doLogout() {
+      try { await fetch('/auth/logout', { method:'POST', credentials:'same-origin' }); } catch (e) { console.warn('logout err', e); }
+      localStorage.removeItem('idToken');
+      window.location.href = '/login';
+    }
+    document.getElementById('logoutBtn')?.addEventListener('click', doLogout);
+
+    const api = {
+      mesas: () => fetch('/mesero/api/mesas', { headers:{ Authorization:`Bearer ${authToken}` }, cache:'no-store' }).then(r=>r.json()),
+      list: () => fetch('/mesero/api/pedidos', { headers:{ Authorization:`Bearer ${authToken}` }, cache:'no-store' }).then(r=>r.json()),
+      create: (payload) => fetch('/mesero/api/pedidos', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${authToken}` }, body: JSON.stringify(payload), cache:'no-store' }),
+    };
+
+    function parseItems(text) {
+      return text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const [nombre, cantidad, notas] = line.split('|');
+          return { nombre: nombre?.trim(), cantidad: cantidad ? Number(cantidad) : 1, notas: notas?.trim() };
+        })
+        .filter(it => it.nombre);
+    }
+
+    function render(pedidos=[]) {
+      rows.innerHTML = pedidos
+        .filter(p => p.estadoComanda !== 'LISTA')
+        .map(p => `
+        <tr>
+          <td>${p.mesa?.nombre || p.mesa || ''}</td>
+          <td>${(p.items||[]).map(it => `${it.nombre}${it.notas ? ' ('+it.notas+')' : ''}`).join('<br>')}</td>
+          <td>${p.estadoComanda}</td>
+          <td></td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadMesas() {
+      const data = await api.mesas();
+      mesaSelect.innerHTML = data.map(m => `<option value="${m._id}">${m.nombre} (${m.capacidad}) - ${m.estado}</option>`).join('');
+    }
+
+    async function loadPedidos() {
+      const data = await api.list();
+      render(data);
+    }
+
+    document.getElementById('create').onclick = async () => {
+      msg.textContent = '';
+      const payload = {
+        mesa: mesaSelect.value,
+        items: parseItems(document.getElementById('items').value),
+        notas: document.getElementById('notas').value.trim(),
+      };
+      if (!payload.mesa) { msg.textContent = 'Seleccione mesa'; return; }
+      const res = await api.create(payload);
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        msg.textContent = err.message || 'No se pudo crear';
+        return;
+      }
+      msg.textContent = 'Enviado';
+      loadPedidos();
+    };
+
+    document.getElementById('refresh').onclick = loadPedidos;
+
+    (async function init() {
+      const ok = await ensureAuth();
+      if (!ok) return;
+      await Promise.all([loadMesas(), loadPedidos()]);
+      setInterval(loadPedidos, 5000);
+    })();
+  </script>
+</body>
+</html>

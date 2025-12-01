@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Reservas (Recepción/Admin)</title>
+  <style>
+    body { margin:0; font-family: Inter, system-ui, sans-serif; background:#0b1221; color:#e2e8f0; padding:24px; }
+    h1 { margin:0 0 10px; }
+    .muted { color:#94a3b8; }
+    .tabs { display:flex; gap:12px; margin-bottom:16px; }
+    .tab { padding:10px 14px; border:1px solid rgba(148,163,184,0.2); border-radius:10px; cursor:pointer; }
+    .tab.active { background:#111827; border-color: rgba(56,189,248,0.4); }
+    .section { display:none; }
+    .section.active { display:block; }
+    .card { background:#0f172a; border:1px solid rgba(148,163,184,0.2); border-radius:12px; padding:16px; margin-bottom:16px; }
+    label { display:block; margin-bottom:6px; color:#94a3b8; font-size:13px; }
+    input, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.7); color:#e2e8f0; margin-bottom:10px; }
+    button { padding:10px 12px; border:none; border-radius:10px; background:linear-gradient(135deg,#22d3ee,#0ea5e9); color:#0b1221; font-weight:700; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { padding:10px 8px; border-bottom:1px solid rgba(148,163,184,0.15); text-align:left; font-size:13px; }
+    th { color:#94a3b8; }
+    .pill { display:inline-flex; padding:4px 8px; border-radius:999px; border:1px solid rgba(148,163,184,0.3); }
+  </style>
+</head>
+<body>
+  <h1>Panel de Reservas</h1>
+  <p class="muted">Recepción/Admin: gestionar mesas, reservas y lista de espera.</p>
+  <div class="tabs">
+    <div class="tab active" data-tab="reservas">Reservas</div>
+    <div class="tab" data-tab="mesas">Mesas</div>
+    <div class="tab" data-tab="waitlist">Lista de espera</div>
+  </div>
+
+  <div id="reservas" class="section active">
+    <div class="card">
+      <h3>Crear reserva</h3>
+      <label>Nombre de cliente</label>
+      <input id="r-nombre" placeholder="Nombre visible" />
+      <label>Correo de cliente (envía confirmación)</label>
+      <input id="r-correo" type="email" placeholder="correo@cliente.com" />
+      <label>Mesa</label>
+      <select id="r-mesa"></select>
+      <label>Fecha/Hora</label>
+      <input id="r-fecha" type="datetime-local" />
+      <label>Duración (min)</label>
+      <input id="r-duracion" type="number" min="1" value="90" />
+      <label>Estado inicial</label>
+      <select id="r-estado">
+        <option value="PENDIENTE">PENDIENTE</option>
+        <option value="CONFIRMADA">CONFIRMADA</option>
+      </select>
+      <button id="r-create">Crear</button>
+      <p id="r-msg" class="muted"></p>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0">Reservas</h3>
+        <button id="r-refresh" style="background:#1f2937;color:#e2e8f0;">Refrescar</button>
+      </div>
+      <table>
+        <thead><tr><th>Cliente</th><th>Mesa</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="r-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="mesas" class="section">
+    <div class="card">
+      <h3>Mesas</h3>
+      <button id="m-refresh" style="background:#1f2937;color:#e2e8f0;">Refrescar</button>
+      <table>
+        <thead><tr><th>Nombre</th><th>Capacidad</th><th>Estado</th><th>Ubicación</th><th></th></tr></thead>
+        <tbody id="m-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="waitlist" class="section">
+    <div class="card">
+      <h3>Agregar a lista de espera</h3>
+      <label>Nombre</label>
+      <input id="w-nombre" placeholder="Nombre cliente" />
+      <label>Personas</label>
+      <input id="w-personas" type="number" min="1" value="2" />
+      <label>Notas</label>
+      <input id="w-notas" placeholder="Alergias, etc." />
+      <button id="w-add">Agregar</button>
+      <p id="w-msg" class="muted"></p>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0">Lista de espera</h3>
+        <button id="w-refresh" style="background:#1f2937;color:#e2e8f0;">Refrescar</button>
+      </div>
+      <table>
+        <thead><tr><th>Cliente</th><th>Personas</th><th>Estado</th><th>Mesa</th><th></th></tr></thead>
+        <tbody id="w-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const sections = document.querySelectorAll('.section');
+    tabs.forEach(tab => tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      sections.forEach(s => s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.tab).classList.add('active');
+    }));
+
+    const rRows = document.getElementById('r-rows');
+    const rMsg = document.getElementById('r-msg');
+    const mRows = document.getElementById('m-rows');
+    const wRows = document.getElementById('w-rows');
+    const mesaSelect = document.getElementById('r-mesa');
+
+    const api = {
+      reservas: {
+        list: () => fetch('/panel/api/reservas', { cache: 'no-store' }).then(r => r.json()),
+        create: (payload) => fetch('/panel/api/reservas', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), cache:'no-store' }),
+        update: (id, payload) => fetch('/panel/api/reservas/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), cache:'no-store' }),
+        remove: (id) => fetch('/panel/api/reservas/' + id, { method:'DELETE', cache:'no-store' }),
+      },
+      mesas: {
+        list: () => fetch('/panel/api/mesas', { cache:'no-store' }).then(r=>r.json()),
+        available: () => fetch('/panel/api/mesas/available', { cache:'no-store' }).then(r=>r.json()),
+      },
+      waitlist: {
+        list: () => fetch('/panel/api/waitlist', { cache:'no-store' }).then(r=>r.json()),
+        add: (payload) => fetch('/panel/api/waitlist', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), cache:'no-store' }),
+        call: (id) => fetch('/panel/api/waitlist/' + id + '/llamar', { method:'PUT', cache:'no-store' }),
+        seat: (id, mesaId) => fetch('/panel/api/waitlist/' + id + '/atender', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ mesaId }), cache:'no-store' }),
+        cancel: (id) => fetch('/panel/api/waitlist/' + id + '/cancelar', { method:'PUT', cache:'no-store' }),
+      },
+    };
+
+    function renderReservas(data=[]) {
+      rRows.innerHTML = data.map(r => `
+        <tr>
+          <td>${r.cliente?.name || r.clienteNombre || ''}<br><small class="muted">${r.correoCliente || ''}</small></td>
+          <td>${r.mesa?.nombre || r.mesa || ''}</td>
+          <td>${r.fechaHoraReserva ? new Date(r.fechaHoraReserva).toLocaleString() : ''}</td>
+          <td>
+            <select onchange="updateReserva('${r._id}', { estado: this.value })">
+              <option ${r.estado==='PENDIENTE'?'selected':''}>PENDIENTE</option>
+              <option ${r.estado==='CONFIRMADA'?'selected':''}>CONFIRMADA</option>
+              <option ${r.estado==='CANCELADA'?'selected':''}>CANCELADA</option>
+            </select>
+          </td>
+          <td><button onclick="deleteReserva('${r._id}')" style="background:#ef4444;color:white;">Eliminar</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderMesas(data=[]) {
+      mRows.innerHTML = data.map(m => `
+        <tr>
+          <td>${m.nombre}</td>
+          <td>${m.capacidad}</td>
+          <td>${m.estado}</td>
+          <td>${m.ubicacion || ''}</td>
+          <td></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderWaitlist(data=[]) {
+      wRows.innerHTML = data.map(w => `
+        <tr>
+          <td>${w.nombreCliente || ''}</td>
+          <td>${w.numeroPersonas || ''}</td>
+          <td>${w.estado || ''}</td>
+          <td>${w.mesa ? w.mesa.nombre || w.mesa : ''}</td>
+          <td>
+            <button onclick="callWait('${w._id}')" style="margin-right:6px;">Llamar</button>
+            <button onclick="seatWait('${w._id}')" style="margin-right:6px;">Sentar</button>
+            <button onclick="cancelWait('${w._id}')" style="background:#ef4444;color:white;">Cancelar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadReservas() {
+      const data = await api.reservas.list();
+      renderReservas(data);
+    }
+
+    async function loadMesas() {
+      const data = await api.mesas.list();
+      renderMesas(data);
+      const libres = await api.mesas.available();
+      mesaSelect.innerHTML = libres.map(m => `<option value="${m._id}">${m.nombre} (${m.capacidad})</option>`).join('');
+    }
+
+    async function loadWaitlist() {
+      const data = await api.waitlist.list();
+      renderWaitlist(data);
+    }
+
+    document.getElementById('r-create').onclick = async () => {
+      rMsg.textContent = '';
+      const payload = {
+        clienteNombre: document.getElementById('r-nombre').value.trim(),
+        correoCliente: document.getElementById('r-correo').value.trim() || undefined,
+        mesa: mesaSelect.value,
+        fechaHoraReserva: document.getElementById('r-fecha').value,
+        duracionMinutos: Number(document.getElementById('r-duracion').value || 0),
+        estado: document.getElementById('r-estado').value,
+      };
+      if (!payload.clienteNombre || !payload.mesa || !payload.fechaHoraReserva) {
+        rMsg.textContent = 'Completa nombre, mesa y fecha';
+        return;
+      }
+      const res = await api.reservas.create(payload);
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        rMsg.textContent = err.message || 'No se pudo crear';
+        return;
+      }
+      rMsg.textContent = 'Creada';
+      loadReservas();
+    };
+
+    window.updateReserva = async (id, payload) => { await api.reservas.update(id, payload); loadReservas(); };
+    window.deleteReserva = async (id) => { if (!confirm('Eliminar?')) return; await api.reservas.remove(id); loadReservas(); };
+
+    document.getElementById('r-refresh').onclick = loadReservas;
+    document.getElementById('m-refresh').onclick = loadMesas;
+    document.getElementById('w-refresh').onclick = loadWaitlist;
+
+    document.getElementById('w-add').onclick = async () => {
+      wMsg.textContent = '';
+      const payload = {
+        nombreCliente: document.getElementById('w-nombre').value.trim(),
+        numeroPersonas: Number(document.getElementById('w-personas').value || 0),
+        notasEspeciales: document.getElementById('w-notas').value.trim(),
+      };
+      if (!payload.nombreCliente || payload.numeroPersonas < 1) {
+        wMsg.textContent = 'Nombre y personas requeridos';
+        return;
+      }
+      await api.waitlist.add(payload);
+      wMsg.textContent = 'Agregado';
+      loadWaitlist();
+    };
+
+    window.callWait = async (id) => { await api.waitlist.call(id); loadWaitlist(); };
+    window.seatWait = async (id) => {
+      const libres = await api.mesas.available();
+      if (!libres.length) { alert('No hay mesas libres'); return; }
+      const mesaId = libres[0]._id;
+      await api.waitlist.seat(id, mesaId);
+      loadWaitlist();
+      loadMesas();
+    };
+    window.cancelWait = async (id) => { if (!confirm('Cancelar?')) return; await api.waitlist.cancel(id); loadWaitlist(); };
+
+    Promise.all([loadReservas(), loadMesas(), loadWaitlist()]);
+  </script>
+</body>
+</html>

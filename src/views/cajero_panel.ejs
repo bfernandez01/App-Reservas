@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cajero | Facturacion y Pagos</title>
+  <style>
+    :root {
+      --bg: #050b18;
+      --card: #0b1224;
+      --panel: linear-gradient(135deg, rgba(34,211,238,0.12), rgba(14,165,233,0.15));
+      --muted: #94a3b8;
+      --text: #e2e8f0;
+      --accent: #22d3ee;
+      --accent-2: #0ea5e9;
+      --danger: #ef4444;
+      --success: #34d399;
+    }
+    body { margin:0; font-family: Inter, system-ui, sans-serif; background: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.08), transparent 35%), radial-gradient(circle at 80% 0%, rgba(14,165,233,0.06), transparent 35%), var(--bg); color: var(--text); padding:20px; }
+    h1 { margin:0 0 8px; }
+    .muted { color: var(--muted); }
+    .glass { background: var(--panel); border:1px solid rgba(148,163,184,0.15); box-shadow:0 20px 50px -30px #000; }
+    .hero { padding:16px 18px; border-radius:14px; margin-bottom:14px; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
+    .card { background: var(--card); border:1px solid rgba(148,163,184,0.18); border-radius:14px; padding:16px; box-shadow:0 10px 30px -22px rgba(0,0,0,0.7); }
+    label { display:block; margin-bottom:6px; color: var(--muted); font-size:13px; }
+    input, select { width:100%; padding:12px 12px; border-radius:12px; border:1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.7); color: var(--text); margin-bottom:12px; }
+    button { padding:10px 12px; border:none; border-radius:12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color:#0b1221; font-weight:700; cursor:pointer; transition: transform 0.08s ease, box-shadow 0.15s ease; }
+    button:hover { transform: translateY(-1px); box-shadow:0 10px 25px -20px #000; }
+    .btn-ghost { background:#111827; color:#e2e8f0; border:1px solid rgba(148,163,184,0.2); }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color:#fff; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { padding:12px 10px; border-bottom:1px solid rgba(148,163,184,0.12); text-align:left; font-size:13px; vertical-align:top; }
+    th { color: var(--muted); }
+    .pill { display:inline-flex; padding:4px 8px; border-radius:999px; border:1px solid rgba(148,163,184,0.3); }
+    .chip { display:inline-flex; padding:4px 8px; border-radius:999px; border:1px solid rgba(148,163,184,0.25); }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; }
+    /* Modal */
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:1000; }
+    .modal { background:#0f172a; border:1px solid rgba(148,163,184,0.25); border-radius:14px; padding:18px; width:min(420px, 90%); box-shadow:0 20px 50px -20px rgba(0,0,0,0.7); }
+    .modal h3 { margin:0 0 10px; }
+    .modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+    /* Toast */
+    .toast { position:fixed; bottom:18px; right:18px; background:#0f172a; border:1px solid rgba(148,163,184,0.25); color:#e2e8f0; padding:12px 14px; border-radius:12px; box-shadow:0 15px 35px -25px #000; opacity:0; transform:translateY(20px); transition:opacity .2s ease, transform .2s ease; z-index:1200; }
+    .toast.show { opacity:1; transform:translateY(0); }
+    .toast.success { border-color: rgba(52,211,153,0.4); }
+    .toast.error { border-color: rgba(239,68,68,0.4); }
+  </style>
+</head>
+<body>
+  <div style="text-align:right; margin-bottom:12px;"><button id="logoutBtn" class="btn-ghost" style="padding:8px 12px; border:none; border-radius:10px;">Cerrar sesion</button></div>
+  <div class="hero glass">
+    <h1 style="margin:0;">Cajero</h1>
+    <p class="muted" style="margin:6px 0 0;">Facturas fluidas, pagos multiples y cierre automatico de mesas. Sin ventanas emergentes del navegador.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Nueva factura</h3>
+      <label>Mesa</label>
+      <select id="f-mesa"></select>
+      <label>Monto total</label>
+      <input id="f-monto" type="number" min="0" step="0.01" value="0" />
+      <label>Nota (grupal/individual)</label>
+      <input id="f-nota" placeholder="Grupo 1 / Persona A" />
+      <label>Estado</label>
+      <select id="f-estado">
+        <option value="PENDIENTE">PENDIENTE</option>
+        <option value="PAGADA">PAGADA</option>
+      </select>
+      <button id="f-create">Crear factura</button>
+      <p id="f-msg" class="muted"></p>
+    </div>
+    <div class="card" style="grid-column: span 2;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0">Facturas</h3>
+        <button id="f-refresh" class="btn-ghost">Refrescar</button>
+      </div>
+      <table>
+        <thead><tr><th>Mesa</th><th>Monto</th><th>Estado</th><th>Pagos</th><th></th></tr></thead>
+        <tbody id="f-rows"><tr><td colspan="5" class="muted">Cargando facturas...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal pago -->
+  <div class="modal-backdrop" id="pay-modal">
+    <div class="modal">
+      <h3>Registrar pago</h3>
+      <label>Metodo</label>
+      <input id="pay-metodo" placeholder="efectivo, tarjeta, etc." />
+      <label>Monto</label>
+      <input id="pay-monto" type="number" min="0" step="0.01" />
+      <label>Referencia (opcional)</label>
+      <input id="pay-ref" placeholder="# de voucher" />
+      <div class="modal-actions">
+        <button class="btn-ghost" id="pay-cancel">Cancelar</button>
+        <button id="pay-save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal confirmacion -->
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal">
+      <h3>Confirmar accion</h3>
+      <p id="confirm-text" class="muted"></p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="confirm-cancel">Cancelar</button>
+        <button class="btn-danger" id="confirm-accept">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Listo</div>
+
+  <script>
+    const rows = document.getElementById('f-rows');
+    const msg = document.getElementById('f-msg');
+    const mesaSelect = document.getElementById('f-mesa');
+    const payModal = document.getElementById('pay-modal');
+    const payMetodo = document.getElementById('pay-metodo');
+    const payMonto = document.getElementById('pay-monto');
+    const payRef = document.getElementById('pay-ref');
+    const confirmModal = document.getElementById('confirm-modal');
+    const confirmText = document.getElementById('confirm-text');
+    const toast = document.getElementById('toast');
+    let authToken = null;
+    let currentFacturaId = null;
+    let confirmResolver = null;
+    let toastTimer = null;
+
+    function showToast(text, tone = 'info') {
+      toast.textContent = text;
+      toast.className = 'toast show' + (tone === 'error' ? ' error' : tone === 'success' ? ' success' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2600);
+    }
+
+    function openConfirm(message) {
+      confirmText.textContent = message;
+      confirmModal.style.display = 'flex';
+      return new Promise(resolve => { confirmResolver = resolve; });
+    }
+
+    function closeConfirm(result) {
+      confirmModal.style.display = 'none';
+      if (confirmResolver) confirmResolver(result);
+      confirmResolver = null;
+    }
+
+    async function ensureAuth() {
+      const token = localStorage.getItem('idToken');
+      if (!token) { window.location.href = '/login'; return false; }
+      authToken = token;
+      try { await fetch('/auth/session', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ idToken: token }), credentials:'same-origin' }); } catch (e) { console.warn('No se pudo crear sesion', e); }
+      return true;
+    }
+
+    async function doLogout() {
+      try { await fetch('/auth/logout', { method:'POST', credentials:'same-origin' }); } catch (e) { console.warn('logout err', e); }
+      localStorage.removeItem('idToken');
+      window.location.href = '/login';
+    }
+    document.getElementById('logoutBtn')?.addEventListener('click', doLogout);
+
+    const api = {
+      mesas: () => fetch('/cajero/api/mesas', { headers:{ Authorization:'Bearer ' + authToken }, cache:'no-store' }).then(r=>r.json()),
+      list: () => fetch('/cajero/api/facturas', { headers:{ Authorization:'Bearer ' + authToken }, cache:'no-store' }).then(r=>r.json()),
+      create: (payload) => fetch('/cajero/api/facturas', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + authToken }, body: JSON.stringify(payload), cache:'no-store' }),
+      update: (id, payload) => fetch('/cajero/api/facturas/' + id, { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + authToken }, body: JSON.stringify(payload), cache:'no-store' }),
+      remove: (id) => fetch('/cajero/api/facturas/' + id, { method:'DELETE', headers:{ Authorization:'Bearer ' + authToken }, cache:'no-store' }),
+      pay: (id, payload) => fetch('/cajero/api/facturas/' + id + '/pagos', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + authToken }, body: JSON.stringify(payload), cache:'no-store' }),
+    };
+
+    function renderPagos(pagos = []) {
+      if (!pagos.length) return '<small class="muted">Sin pagos</small>';
+      return pagos.map(p => `<span class="chip">${p.metodo || 'N/A'}: $${Number(p.monto||0).toFixed(2)}${p.referencia ? ' ('+p.referencia+')' : ''}</span>`).join('<br>');
+    }
+
+    function render(data = []) {
+      rows.innerHTML = data.map(f => `
+        <tr>
+          <td>${f.mesa?.nombre || f.mesa || ''}<br><small class="muted">${f.nota || ''}</small></td>
+          <td>$${Number(f.montoTotal || 0).toFixed(2)}</td>
+          <td><span class="pill">${f.estadoPago}</span></td>
+          <td>${renderPagos(f.pagos)}</td>
+          <td>
+            <button onclick="openPay('${f._id}')">Agregar pago</button>
+            <button class="btn-danger" onclick="deleteFactura('${f._id}')">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadMesas() {
+      try {
+        const data = await api.mesas();
+        mesaSelect.innerHTML = data.map(m => `<option value="${m._id}">${m.nombre} (${m.capacidad}) - ${m.estado}</option>`).join('');
+      } catch (e) {
+        showToast('No se pudieron cargar las mesas', 'error');
+      }
+    }
+
+    async function loadFacturas() {
+      try {
+        const data = await api.list();
+        render(data);
+      } catch (e) {
+        rows.innerHTML = '<tr><td colspan="5" class="muted">No se pudieron cargar facturas</td></tr>';
+        showToast('No se pudieron cargar facturas', 'error');
+      }
+    }
+
+    document.getElementById('f-create').onclick = async () => {
+      msg.textContent = '';
+      const payload = {
+        mesa: mesaSelect.value,
+        montoTotal: Number(document.getElementById('f-monto').value || 0),
+        estadoPago: document.getElementById('f-estado').value,
+        nota: document.getElementById('f-nota').value.trim() || undefined,
+      };
+      if (!payload.mesa) { msg.textContent = 'Mesa requerida'; return; }
+      const res = await api.create(payload);
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        msg.textContent = err.message || 'No se pudo crear';
+        showToast('No se pudo crear la factura', 'error');
+        return;
+      }
+      msg.textContent = 'Factura creada';
+      showToast('Factura creada', 'success');
+      loadFacturas();
+    };
+
+    window.openPay = (id) => {
+      currentFacturaId = id;
+      payMetodo.value = '';
+      payMonto.value = '';
+      payRef.value = '';
+      payModal.style.display = 'flex';
+    };
+
+    document.getElementById('pay-cancel').onclick = () => {
+      payModal.style.display = 'none';
+    };
+
+    document.getElementById('pay-save').onclick = async () => {
+      if (!currentFacturaId) return;
+      const payload = {
+        metodo: payMetodo.value.trim() || 'efectivo',
+        monto: Number(payMonto.value || 0),
+        referencia: payRef.value.trim() || undefined,
+      };
+      if (!payload.monto || payload.monto < 0) { showToast('Monto invalido', 'error'); return; }
+      const res = await api.pay(currentFacturaId, payload);
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        showToast(err.message || 'No se pudo registrar pago', 'error');
+        return;
+      }
+      payModal.style.display = 'none';
+      showToast('Pago registrado', 'success');
+      loadFacturas();
+    };
+
+    window.deleteFactura = async (id) => {
+      const ok = await openConfirm('Eliminar esta factura?');
+      if (!ok) return;
+      const res = await api.remove(id);
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        showToast(err.message || 'No se pudo eliminar', 'error');
+        return;
+      }
+      showToast('Factura eliminada', 'success');
+      loadFacturas();
+    };
+
+    document.getElementById('confirm-cancel').onclick = () => closeConfirm(false);
+    document.getElementById('confirm-accept').onclick = () => closeConfirm(true);
+
+    document.getElementById('f-refresh').onclick = () => { loadFacturas(); loadMesas(); };
+
+    (async function init() {
+      const ok = await ensureAuth();
+      if (!ok) return;
+      await Promise.all([loadMesas(), loadFacturas()]);
+      setInterval(loadFacturas, 5000);
+    })();
+  </script>
+</body>
+</html>
+

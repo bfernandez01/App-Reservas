@@ -19,6 +19,10 @@ const ROLE_PERMISSIONS = {
     canModifyContent: false,
     modules: ['Facturacion', 'Pagos'],
   },
+  COCINERO: {
+    canModifyContent: false,
+    modules: ['Pedidos (cocina)', 'Comandas'],
+  },
   USER: {
     canModifyContent: false,
     modules: [],

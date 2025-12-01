@@ -24,6 +24,7 @@ const run = async () => {
     { name: 'Admin', email: 'admin@example.com', role: 'ADMIN' },
     { name: 'Recepcion', email: 'recepcion@example.com', role: 'RECEPCION' },
     { name: 'Mesero Demo', email: 'mesero@example.com', role: 'MESERO' },
+    { name: 'Cocinero Demo', email: 'cocinero@example.com', role: 'COCINERO' },
     { name: 'Cajero Demo', email: 'cajero@example.com', role: 'CAJERO' },
     { name: 'Cliente Demo', email: 'cliente@example.com', role: 'USER' },
   ]);

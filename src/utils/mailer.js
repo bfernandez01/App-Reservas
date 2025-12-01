@@ -52,4 +52,13 @@ const sendReservationEmail = async (to, { nombreCliente, mesaNombre, fechaHora, 
   console.log('[mailer] sent to', to);
 };
 
-module.exports = { sendReservationEmail };
+const sendPaymentEmail = async (to, { mesaNombre, monto, pagos }) => {
+  if (!canSend || !transporter) return;
+  const subject = 'Pago recibido';
+  const text = `Pago registrado para la mesa ${mesaNombre || ''}, monto: $${monto}.
+Pagos: ${JSON.stringify(pagos || [])}`;
+  console.log('[mailer] sending payment email', { to, mesa: mesaNombre, monto });
+  await transporter.sendMail({ from: MAIL_FROM, to, subject, text });
+};
+
+module.exports = { sendReservationEmail, sendPaymentEmail };

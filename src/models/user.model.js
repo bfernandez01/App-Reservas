@@ -8,7 +8,7 @@ const userSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    // Email Ãºnico
+    // Email único
     email: {
       type: String,
       required: true,
@@ -19,10 +19,10 @@ const userSchema = new mongoose.Schema(
     // Rol del usuario (ej: ADMIN, MESERO, CAJERO, etc.)
     role: {
       type: String,
-      enum: ['ADMIN', 'RECEPCION', 'MESERO', 'CAJERO', 'USER'],
+      enum: ['ADMIN', 'RECEPCION', 'MESERO', 'CAJERO', 'COCINERO', 'USER'],
       default: 'USER',
     },
-    // Si el usuario estÃ¡ activo o no
+    // Si el usuario está activo o no
     isActive: {
       type: Boolean,
       default: true,

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cocina | Pedidos</title>
+  <style>
+    body { margin:0; font-family: Inter, system-ui, sans-serif; background:#0b1221; color:#e2e8f0; padding:20px; }
+    h1 { margin:0 0 8px; }
+    .muted { color:#94a3b8; }
+    .card { background:#0f172a; border:1px solid rgba(148,163,184,0.2); border-radius:12px; padding:14px; }
+    label { display:block; margin-bottom:6px; color:#94a3b8; font-size:13px; }
+    select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.7); color:#e2e8f0; margin-bottom:10px; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { padding:10px 8px; border-bottom:1px solid rgba(148,163,184,0.15); text-align:left; font-size:13px; }
+    th { color:#94a3b8; }
+    button { padding:8px 10px; border:none; border-radius:8px; background:#1f2937; color:#e2e8f0; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div style="text-align:right; margin-bottom:12px;"><button id="logoutBtn" style="padding:8px 12px; border:none; border-radius:8px; background:#1f2937; color:#e2e8f0; cursor:pointer;">Cerrar sesión</button></div>
+  <h1>Cocina</h1>
+  <p class="muted">Control de pedidos enviados por meseros.</p>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+    <select id="filterEstado">
+      <option value="">Todos</option>
+      <option value="EN_PREPARACION">En preparación</option>
+      <option value="LISTA">Lista</option>
+      <option value="ENTREGADA">Entregada</option>
+    </select>
+    <button id="refresh">Refrescar</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Mesa</th><th>Items</th><th>Estado</th><th>Mesero</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const rows = document.getElementById('rows');
+    const filter = document.getElementById('filterEstado');
+    let authToken = null;
+
+    async function ensureAuth() {
+      const token = localStorage.getItem('idToken');
+      if (!token) { window.location.href = '/login'; return false; }
+      authToken = token;
+      try { await fetch('/auth/session', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ idToken: token }), credentials:'same-origin' }); } catch (e) { console.warn('No se pudo crear sesión', e); }
+      return true;
+    }
+
+    async function doLogout() {
+      try { await fetch('/auth/logout', { method:'POST', credentials:'same-origin' }); } catch (e) { console.warn('logout err', e); }
+      localStorage.removeItem('idToken');
+      window.location.href = '/login';
+    }
+    document.getElementById('logoutBtn')?.addEventListener('click', doLogout);
+
+    const api = {
+      list: () => fetch('/cocinero/api/pedidos', { headers:{ Authorization:`Bearer ${authToken}` }, cache:'no-store' }).then(r=>r.json()),
+      update: (id, payload) => fetch('/cocinero/api/pedidos/' + id, { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${authToken}` }, body: JSON.stringify(payload), cache:'no-store' }),
+      detail: (id) => fetch('/cocinero/api/pedidos/' + id, { headers:{ Authorization:`Bearer ${authToken}` }, cache:'no-store' }).then(r=>r.json()),
+    };
+
+    function render(pedidos=[]) {
+      const estado = filter.value;
+      const data = estado ? pedidos.filter(p => p.estadoComanda === estado) : pedidos;
+      rows.innerHTML = data.map(p => `
+        <tr>
+          <td>${p.mesa?.nombre || p.mesa || ''}</td>
+          <td>${(p.items||[]).map(it => `${it.nombre}${it.notas ? ' ('+it.notas+')' : ''}`).join('<br>')}</td>
+          <td>
+            <select onchange="updatePedido('${p._id}', this.value)">
+              <option ${p.estadoComanda==='EN_PREPARACION'?'selected':''} value="EN_PREPARACION">En preparación</option>
+              <option ${p.estadoComanda==='LISTA'?'selected':''} value="LISTA">Lista</option>
+              <option ${p.estadoComanda==='ENTREGADA'?'selected':''} value="ENTREGADA">Entregada</option>
+            </select>
+          </td>
+          <td>${p.mesero?.name || p.mesero?.email || ''}</td>
+          <td><button onclick="verDetalle('${p._id}')">Detalle</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadPedidos() {
+      const data = await api.list();
+      render(data);
+    }
+
+    window.updatePedido = async (id, estadoComanda) => {
+      const res = await api.update(id, { estadoComanda });
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        alert(err.message || 'No se pudo actualizar');
+        return;
+      }
+      loadPedidos();
+    };
+
+    window.verDetalle = async (id) => {
+      const p = await api.detail(id);
+      alert(`Pedido ${id}\nMesa: ${p.mesa?.nombre || ''}\nItems:\n${(p.items||[]).map(it => '- '+it.nombre+(it.notas?' ('+it.notas+')':'' )).join('\n')}`);
+    };
+
+    document.getElementById('refresh').onclick = loadPedidos;
+    filter.onchange = loadPedidos;
+
+    (async function init() {
+      const ok = await ensureAuth();
+      if (!ok) return;
+      await loadPedidos();
+      setInterval(loadPedidos, 5000);
+    })();
+  </script>
+</body>
+</html>

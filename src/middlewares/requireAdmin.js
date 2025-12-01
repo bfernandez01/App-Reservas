@@ -10,7 +10,7 @@ const extractToken = (req) => {
 
 const requireAdmin = async (req, res, next) => {
   try {
-    // SesiÃ³n primero
+    // Sesión primero
     if (req.session?.user && req.session.user.role === 'ADMIN') {
       req.appUser = req.session.user;
       return next();
