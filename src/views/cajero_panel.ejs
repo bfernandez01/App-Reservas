@@ -137,6 +137,16 @@
       toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2600);
     }
 
+    function printFactura(html) {
+      const win = window.open('', '_blank', 'width=420,height=640');
+      if (!win) { showToast('Permite la ventana para imprimir', 'error'); return; }
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      win.print();
+      setTimeout(() => { try { win.close(); } catch (e) {} }, 400);
+    }
+
     function openConfirm(message) {
       confirmText.textContent = message;
       confirmModal.style.display = 'flex';
@@ -254,13 +264,14 @@
       };
       if (!payload.monto || payload.monto < 0) { showToast('Monto invalido', 'error'); return; }
       const res = await api.pay(currentFacturaId, payload);
-      if (!res.ok) {
-        const err = await res.json().catch(()=>({}));
-        showToast(err.message || 'No se pudo registrar pago', 'error');
-        return;
-      }
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok) { showToast((data && data.message) || 'No se pudo registrar pago', 'error'); return; }
       payModal.style.display = 'none';
       showToast('Pago registrado', 'success');
+      if (data && data.estadoPago === 'PAGADA' && data.printableHtml) {
+        printFactura(data.printableHtml);
+      }
       loadFacturas();
     };
 
