@@ -28,6 +28,13 @@
     .chip { display:inline-flex; padding:4px 8px; border-radius:999px; border:1px solid rgba(148,163,184,0.25); }
     .btn-ghost { padding:10px 12px; border:none; border-radius:12px; background:#111827; color:#e2e8f0; border:1px solid rgba(148,163,184,0.2); cursor:pointer; }
     .btn-pay { padding:10px 12px; border:none; border-radius:12px; background:linear-gradient(135deg,#34d399,#10b981); color:#0b1221; font-weight:700; cursor:pointer; }
+    .btn-muted { padding:10px 12px; border:none; border-radius:12px; background:#1f2937; color:#e2e8f0; border:1px solid rgba(148,163,184,0.2); cursor:pointer; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(5,11,24,0.72); display:none; align-items:center; justify-content:center; z-index:1000; backdrop-filter: blur(2px); }
+    .modal { background:linear-gradient(145deg,#0f172a,#0b1221); border:1px solid rgba(148,163,184,0.25); border-radius:16px; padding:20px; width:min(440px, 92%); box-shadow:0 25px 60px -25px rgba(0,0,0,0.8); }
+    .modal h3 { margin:0 0 12px; }
+    .modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+    .modal label { display:block; margin:8px 0 6px; color:#94a3b8; font-size:13px; }
+    .modal input { width:100%; padding:12px 12px; border-radius:12px; border:1px solid rgba(148,163,184,0.25); background:rgba(15,23,42,0.7); color:#e2e8f0; }
     .toast { position:fixed; bottom:18px; right:18px; background:#0f172a; border:1px solid rgba(148,163,184,0.25); color:#e2e8f0; padding:12px 14px; border-radius:12px; box-shadow:0 15px 35px -25px #000; opacity:0; transform:translateY(20px); transition:opacity .2s ease, transform .2s ease; z-index:1200; }
     .toast.show { opacity:1; transform:translateY(0); }
     .toast.success { border-color: rgba(52,211,153,0.4); }
@@ -38,7 +45,7 @@
   <div style="text-align:right; margin-bottom:12px;"><button id="logoutBtn" class="btn-ghost" style="padding:8px 12px; border-radius:10px;">Cerrar sesion</button></div>
   <div class="hero glass">
     <h1 style="margin:0;">Cajero</h1>
-    <p class="muted" style="margin:6px 0 0;">Solo lectura. Los meseros envian la cuenta; aqui puedes registrar pago total e imprimir.</p>
+    <p class="muted" style="margin:6px 0 0;">Solo lectura. Los meseros envian la cuenta; aqui puedes registrar pagos e imprimir.</p>
   </div>
 
   <div class="grid">
@@ -46,7 +53,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div>
           <h3 style="margin:0">Facturas recibidas</h3>
-          <p class="muted" style="margin:4px 0 0;">Registra el pago total y descarga la factura.</p>
+          <p class="muted" style="margin:4px 0 0;">Registra pagos (parciales o total) y descarga la factura.</p>
         </div>
         <button id="f-refresh" class="btn-ghost">Refrescar</button>
       </div>
@@ -57,13 +64,37 @@
     </div>
   </div>
 
+  <!-- Modal pago parcial -->
+  <div class="modal-backdrop" id="pay-modal">
+    <div class="modal">
+      <h3>Agregar pago</h3>
+      <label>Metodo</label>
+      <input id="pay-metodo" placeholder="efectivo, tarjeta" />
+      <label>Monto</label>
+      <input id="pay-monto" type="number" min="0" step="0.01" placeholder="0.00" />
+      <label>Referencia (opcional)</label>
+      <input id="pay-ref" placeholder="# de voucher" />
+      <div class="modal-actions">
+        <button class="btn-muted" id="pay-cancel">Cancelar</button>
+        <button class="btn-pay" id="pay-save">Guardar pago</button>
+      </div>
+      <p id="pay-msg" class="muted"></p>
+    </div>
+  </div>
+
   <div id="toast" class="toast">Listo</div>
 
   <script>
     const rows = document.getElementById('f-rows');
     const toast = document.getElementById('toast');
+    const payModal = document.getElementById('pay-modal');
+    const payMetodo = document.getElementById('pay-metodo');
+    const payMonto = document.getElementById('pay-monto');
+    const payRef = document.getElementById('pay-ref');
+    const payMsg = document.getElementById('pay-msg');
     let authToken = null;
     let toastTimer = null;
+    let currentFacturaId = null;
 
     function showToast(text, tone = 'info') {
       toast.textContent = text;
@@ -114,7 +145,8 @@
           <td>${renderPagos(f.pagos)}</td>
           <td>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn-pay" ${disabled ? 'disabled' : ''} onclick="payFull('${f._id}', ${restante})">Pagar</button>
+              <button class="btn-pay" ${disabled ? 'disabled' : ''} onclick="payFull('${f._id}', ${restante})">Pagar total</button>
+              <button class="btn-ghost" ${disabled ? 'disabled' : ''} onclick="openPay('${f._id}', ${restante})">Agregar pago</button>
               <button class="btn-ghost" onclick="downloadPdf('${f._id}')">Imprimir</button>
             </div>
           </td>
@@ -169,6 +201,48 @@
         loadFacturas();
       } catch (e) {
         showToast('No se pudo registrar pago', 'error');
+      }
+    };
+
+    window.openPay = (id, restante) => {
+      if (!restante || restante <= 0) { showToast('Ya esta pagada', 'error'); return; }
+      currentFacturaId = id;
+      payMetodo.value = '';
+      payMonto.value = '';
+      payRef.value = '';
+      payMsg.textContent = '';
+      payModal.style.display = 'flex';
+    };
+
+    document.getElementById('pay-cancel').onclick = () => {
+      payModal.style.display = 'none';
+      currentFacturaId = null;
+    };
+
+    document.getElementById('pay-save').onclick = async () => {
+      if (!currentFacturaId) return;
+      payMsg.textContent = '';
+      const payload = {
+        metodo: payMetodo.value.trim() || 'efectivo',
+        monto: Number(payMonto.value || 0),
+        referencia: payRef.value.trim() || undefined,
+      };
+      if (!payload.monto || payload.monto < 0) {
+        payMsg.textContent = 'Monto invalido';
+        return;
+      }
+      try {
+        const res = await api.pay(currentFacturaId, payload);
+        if (!res.ok) {
+          const err = await res.json().catch(()=>({}));
+          payMsg.textContent = err.message || 'No se pudo registrar pago';
+          return;
+        }
+        payModal.style.display = 'none';
+        showToast('Pago agregado', 'success');
+        loadFacturas();
+      } catch (e) {
+        payMsg.textContent = 'No se pudo registrar pago';
       }
     };
 
