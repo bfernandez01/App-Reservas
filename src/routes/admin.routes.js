@@ -56,5 +56,6 @@ router.get('/api/facturas', requireAdmin, facturaCtrl.getFacturas);
 router.post('/api/facturas', requireAdmin, facturaCtrl.createFactura);
 router.put('/api/facturas/:id', requireAdmin, facturaCtrl.updateFactura);
 router.delete('/api/facturas/:id', requireAdmin, facturaCtrl.deleteFactura);
+router.post('/api/facturas/:id/pagos', requireAdmin, facturaCtrl.addPago);
 
 module.exports = router;

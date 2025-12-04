@@ -20,21 +20,32 @@
   </style>
 </head>
 <body>
-  <div style="text-align:right; margin-bottom:12px;"><button id="logoutBtn" style="padding:8px 12px; border:none; border-radius:8px; background:#1f2937; color:#e2e8f0; cursor:pointer;">Cerrar sesión</button></div>
+  <div style="text-align:right; margin-bottom:12px;"><button id="logoutBtn" style="padding:8px 12px; border:none; border-radius:8px; background:#1f2937; color:#e2e8f0; cursor:pointer;">Cerrar sesion</button></div>
   <h1>Mesero</h1>
-  <p class="muted">Toma pedidos y envía a cocina/barra.</p>
+  <p class="muted">Toma pedidos y envia a cocina/barra. Ahora tambien puedes enviar la cuenta al cajero.</p>
 
   <div class="grid">
     <div class="card">
       <h3>Crear pedido</h3>
       <label>Mesa</label>
       <select id="mesa"></select>
-      <label>Ítems (uno por línea, formato: nombre|cantidad|notas opcional)</label>
-      <textarea id="items" rows="5" placeholder="Café|2|sin azúcar"></textarea>
+      <label>Items (uno por linea, formato: nombre|cantidad|notas opcional)</label>
+      <textarea id="items" rows="5" placeholder="Cafe|2|sin azucar"></textarea>
       <label>Notas generales</label>
       <input id="notas" placeholder="Observaciones" />
       <button id="create">Enviar a cocina/barra</button>
       <p id="msg" class="muted"></p>
+    </div>
+    <div class="card">
+      <h3>Enviar cuenta al cajero</h3>
+      <label>Mesa</label>
+      <select id="f-mesa"></select>
+      <label>Monto total</label>
+      <input id="f-monto" type="number" min="0" step="0.01" placeholder="0.00" />
+      <label>Nota</label>
+      <input id="f-nota" placeholder="Grupo / persona / detalle" />
+      <button id="f-send">Enviar factura</button>
+      <p id="f-msg" class="muted"></p>
     </div>
     <div class="card" style="grid-column: span 2;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -51,14 +62,16 @@
   <script>
     const rows = document.getElementById('rows');
     const mesaSelect = document.getElementById('mesa');
+    const facturaMesa = document.getElementById('f-mesa');
     const msg = document.getElementById('msg');
+    const fMsg = document.getElementById('f-msg');
     let authToken = null;
 
     async function ensureAuth() {
       const token = localStorage.getItem('idToken');
       if (!token) { window.location.href = '/login'; return false; }
       authToken = token;
-      try { await fetch('/auth/session', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ idToken: token }), credentials:'same-origin' }); } catch (e) { console.warn('No se pudo crear sesión', e); }
+      try { await fetch('/auth/session', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ idToken: token }), credentials:'same-origin' }); } catch (e) { console.warn('No se pudo crear sesion', e); }
       return true;
     }
 
@@ -73,6 +86,7 @@
       mesas: () => fetch('/mesero/api/mesas', { headers:{ Authorization:`Bearer ${authToken}` }, cache:'no-store' }).then(r=>r.json()),
       list: () => fetch('/mesero/api/pedidos', { headers:{ Authorization:`Bearer ${authToken}` }, cache:'no-store' }).then(r=>r.json()),
       create: (payload) => fetch('/mesero/api/pedidos', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${authToken}` }, body: JSON.stringify(payload), cache:'no-store' }),
+      factura: (payload) => fetch('/mesero/api/facturas', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${authToken}` }, body: JSON.stringify(payload), cache:'no-store' }),
     };
 
     function parseItems(text) {
@@ -102,7 +116,9 @@
 
     async function loadMesas() {
       const data = await api.mesas();
-      mesaSelect.innerHTML = data.map(m => `<option value="${m._id}">${m.nombre} (${m.capacidad}) - ${m.estado}</option>`).join('');
+      const options = data.map(m => `<option value="${m._id}">${m.nombre} (${m.capacidad}) - ${m.estado}</option>`).join('');
+      mesaSelect.innerHTML = options;
+      facturaMesa.innerHTML = options;
     }
 
     async function loadPedidos() {
@@ -126,6 +142,25 @@
       }
       msg.textContent = 'Enviado';
       loadPedidos();
+    };
+
+    document.getElementById('f-send').onclick = async () => {
+      fMsg.textContent = '';
+      const payload = {
+        mesa: facturaMesa.value,
+        montoTotal: Number(document.getElementById('f-monto').value || 0),
+        nota: document.getElementById('f-nota').value.trim() || undefined,
+        estadoPago: 'PENDIENTE',
+      };
+      if (!payload.mesa) { fMsg.textContent = 'Seleccione mesa'; return; }
+      if (!payload.montoTotal || payload.montoTotal < 0) { fMsg.textContent = 'Monto invalido'; return; }
+      const res = await api.factura(payload);
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({}));
+        fMsg.textContent = err.message || 'No se pudo enviar';
+        return;
+      }
+      fMsg.textContent = 'Factura enviada al cajero';
     };
 
     document.getElementById('refresh').onclick = loadPedidos;
