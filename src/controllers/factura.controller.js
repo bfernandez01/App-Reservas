@@ -1,6 +1,7 @@
 const Factura = require('../models/factura.model');
 const Mesa = require('../models/mesa.model');
 const { sendPaymentEmail } = require('../utils/mailer');
+const { buildFacturaPdf } = require('../utils/invoicePdf');
 
 const syncMesaByFacturas = async (mesaId) => {
   if (!mesaId) return;
@@ -82,6 +83,34 @@ const getFacturas = async (_req, res) => {
   }
 };
 
+// GET /facturas/:id/pdf
+const getFacturaPdf = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const factura = await Factura.findById(id).populate('mesa cliente');
+    if (!factura) return res.status(404).json({ message: 'Factura not found' });
+
+    const total = Number(factura.montoTotal || 0);
+    const subtotal = Number((total / 1.18).toFixed(2));
+    const itbis = Number((total - subtotal).toFixed(2));
+
+    const pdfBuffer = await buildFacturaPdf({
+      factura,
+      mesaNombre: factura.mesa?.nombre || '',
+      subtotal,
+      itbis,
+      total,
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=factura-${factura._id}.pdf`);
+    return res.send(pdfBuffer);
+  } catch (error) {
+    console.error('[facturas:pdf] error', error);
+    res.status(500).json({ message: 'Error generating pdf' });
+  }
+};
+
 // POST /facturas
 const createFactura = async (req, res) => {
   try {
@@ -133,12 +162,39 @@ const addPago = async (req, res) => {
     const factura = await Factura.findById(id);
     if (!factura) return res.status(404).json({ message: 'Factura not found' });
 
+    const prevEstado = factura.estadoPago;
     factura.pagos = factura.pagos || [];
+
+    const totalActual = factura.pagos.reduce((sum, p) => sum + (p.monto || 0), 0);
+    const montoFactura = Number(factura.montoTotal || 0);
+    if (totalActual + Number(monto || 0) > montoFactura) {
+      return res.status(400).json({ message: 'El pago supera el monto de la factura' });
+    }
+
     factura.pagos.push({ metodo, monto, referencia });
     recalcEstadoPago(factura);
     await factura.save();
     await factura.populate('mesa cliente');
     await syncMesaByFacturas(factura.mesa);
+
+    const total = Number(factura.montoTotal || 0);
+    const subtotal = Number((total / 1.18).toFixed(2));
+    const itbis = Number((total - subtotal).toFixed(2));
+    let pdfBuffer;
+
+    if (factura.estadoPago === 'PAGADA' && prevEstado !== 'PAGADA') {
+      try {
+        pdfBuffer = await buildFacturaPdf({
+          factura,
+          mesaNombre: factura.mesa?.nombre || '',
+          subtotal,
+          itbis,
+          total,
+        });
+      } catch (pdfErr) {
+        console.warn('[facturas:addPago] pdf not generated', pdfErr);
+      }
+    }
 
     if (factura.correoCliente) {
       try {
@@ -146,6 +202,9 @@ const addPago = async (req, res) => {
           mesaNombre: factura.mesa?.nombre || '',
           monto: factura.montoTotal,
           pagos: factura.pagos,
+          subtotal,
+          itbis,
+          pdfBuffer,
         });
       } catch (mailErr) {
         console.warn('[facturas:addPago] email not sent', mailErr);
@@ -164,4 +223,12 @@ const addPago = async (req, res) => {
   }
 };
 
-module.exports = { getFacturas, createFactura, updateFactura, deleteFactura, addPago, syncMesaByFacturas };
+module.exports = {
+  getFacturas,
+  getFacturaPdf,
+  createFactura,
+  updateFactura,
+  deleteFactura,
+  addPago,
+  syncMesaByFacturas,
+};

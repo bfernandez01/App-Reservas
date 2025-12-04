@@ -1,4 +1,4 @@
-require('dotenv').config();
+require("dotenv").config();
 const path = require('path');
 const express = require('express');
 const { connectDB } = require('./config/db');
@@ -46,8 +46,8 @@ app.use((req, _res, next) => {
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 
-// Home -> registro
-app.get('/', (_req, res) => res.redirect('/register'));
+// Home -> login
+app.get('/', (_req, res) => res.redirect('/login'));
 
 // Pantalla de registro sencilla
 app.get('/register', (_req, res) => {
@@ -59,7 +59,7 @@ app.get('/login', (_req, res) => {
   res.render('login', { firebaseConfig: firebaseClientConfig });
 });
 
-// Pantalla de recepción dedicada
+// Pantalla de recepcion dedicada
 app.get('/recepcion', (_req, res) => {
   res.render('recepcion_panel');
 });
@@ -86,7 +86,7 @@ app.use('/mesas', mesaRoutes);
 app.use('/reservas', reservaRoutes);
 app.use('/pedidos', pedidoRoutes);
 app.use('/facturas', facturaRoutes);
-// Panel genérico (ADMIN/RECEPCION)
+// Panel generico (ADMIN/RECEPCION)
 app.use('/panel', panelRoutes);
 // Mesero
 app.use('/mesero', meseroRoutes);

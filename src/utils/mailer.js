@@ -1,4 +1,4 @@
-const nodemailer = require('nodemailer');
+const nodemailer = require("nodemailer");
 
 const {
   MAIL_HOST,
@@ -33,8 +33,8 @@ const sendReservationEmail = async (to, { nombreCliente, mesaNombre, fechaHora, 
 
   const html = `
     <div style="font-family:Arial,sans-serif;color:#0f172a;">
-      <h2>Confirmación de reserva</h2>
-      <p>Hola ${nombreCliente || ''}, tu mesa <strong>${mesaNombre || ''}</strong> está registrada para <strong>${new Date(
+      <h2>Confirmacion de reserva</h2>
+      <p>Hola ${nombreCliente || ''}, tu mesa <strong>${mesaNombre || ''}</strong> esta registrada para <strong>${new Date(
         fechaHora
       ).toLocaleString()}</strong>. Estado: <strong>${estado}</strong>.</p>
       ${confirmUrl ? `<p>Por favor confirma tu asistencia:</p><p><a href="${confirmUrl}" style="padding:10px 14px;background:#0ea5e9;color:white;text-decoration:none;border-radius:8px;">Confirmar reserva</a></p>` : ''}
@@ -52,13 +52,50 @@ const sendReservationEmail = async (to, { nombreCliente, mesaNombre, fechaHora, 
   console.log('[mailer] sent to', to);
 };
 
-const sendPaymentEmail = async (to, { mesaNombre, monto, pagos }) => {
+const sendPaymentEmail = async (to, { mesaNombre, monto, pagos, subtotal, itbis, pdfBuffer }) => {
   if (!canSend || !transporter) return;
   const subject = 'Pago recibido';
-  const text = `Pago registrado para la mesa ${mesaNombre || ''}, monto: $${monto}.
+  const text = `Pago registrado para la mesa ${mesaNombre || ''}, monto total: $${monto}.
+Subtotal: $${Number(subtotal || 0).toFixed(2)}
+ITBIS (18%): $${Number(itbis || 0).toFixed(2)}
 Pagos: ${JSON.stringify(pagos || [])}`;
-  console.log('[mailer] sending payment email', { to, mesa: mesaNombre, monto });
-  await transporter.sendMail({ from: MAIL_FROM, to, subject, text });
+  const html = `
+    <div style="font-family:Arial,sans-serif;color:#0f172a;">
+      <h2>Pago recibido</h2>
+      <p>Mesa: <strong>${mesaNombre || ''}</strong></p>
+      <p>Subtotal: <strong>$${Number(subtotal || 0).toFixed(2)}</strong></p>
+      <p>ITBIS (18%): <strong>$${Number(itbis || 0).toFixed(2)}</strong></p>
+      <p>Total: <strong>$${Number(monto || 0).toFixed(2)}</strong></p>
+      <p>Pagos registrados:</p>
+      <ul>
+        ${(pagos || [])
+          .map(
+            (p) =>
+              `<li>${p.metodo || 'N/A'} - $${Number(p.monto || 0).toFixed(2)}${
+                p.referencia ? ` (${p.referencia})` : ''
+              }</li>`
+          )
+          .join('')}
+      </ul>
+      <p>Se adjunta el PDF de la factura.</p>
+    </div>
+  `;
+  console.log('[mailer] sending payment email', { to, mesa: mesaNombre, monto, withPdf: !!pdfBuffer });
+  await transporter.sendMail({
+    from: MAIL_FROM,
+    to,
+    subject,
+    text,
+    html,
+    attachments: pdfBuffer
+      ? [
+          {
+            filename: 'factura.pdf',
+            content: pdfBuffer,
+          },
+        ]
+      : undefined,
+  });
 };
 
 module.exports = { sendReservationEmail, sendPaymentEmail };

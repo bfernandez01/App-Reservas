@@ -13,6 +13,7 @@ router.get('/api/mesas', requireCajeroOrAdmin, mesaCtrl.getMesas);
 
 // Facturas
 router.get('/api/facturas', requireCajeroOrAdmin, facturaCtrl.getFacturas);
+router.get('/api/facturas/:id/pdf', requireCajeroOrAdmin, facturaCtrl.getFacturaPdf);
 router.post('/api/facturas', requireCajeroOrAdmin, facturaCtrl.createFactura);
 router.put('/api/facturas/:id', requireCajeroOrAdmin, facturaCtrl.updateFactura);
 router.delete('/api/facturas/:id', requireCajeroOrAdmin, facturaCtrl.deleteFactura);
